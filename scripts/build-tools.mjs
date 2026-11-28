@@ -46,7 +46,11 @@ export function indexOperations(spec) {
   return byId;
 }
 
-function deref(spec, node, seen = []) {
+// Keys whose value is a map of NAME -> schema: there a key is a field name (a body field can be
+// called `title` or `example`), not a schema annotation, so DROP_KEYS must not apply to it.
+const NAME_MAPS = new Set(['properties', 'patternProperties']);
+
+function deref(spec, node, seen = [], namesMap = false) {
   if (Array.isArray(node)) return node.map((item) => deref(spec, item, seen));
   if (!node || typeof node !== 'object') return node;
   if (node.$ref) {
@@ -58,8 +62,12 @@ function deref(spec, node, seen = []) {
   }
   const out = {};
   for (const [key, value] of Object.entries(node)) {
+    if (namesMap) {
+      out[key] = deref(spec, value, seen);
+      continue;
+    }
     if (DROP_KEYS.has(key) || key.startsWith('x-')) continue;
-    out[key] = deref(spec, value, seen);
+    out[key] = deref(spec, value, seen, NAME_MAPS.has(key));
   }
   return out;
 }

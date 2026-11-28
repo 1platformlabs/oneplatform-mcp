@@ -6579,6 +6579,12 @@ export const API_TOOLS: ApiTool[] = [
                   "anyOf": [
                     {
                       "properties": {
+                        "title": {
+                          "type": "string",
+                          "maxLength": 100,
+                          "minLength": 1,
+                          "description": "Video title (the text is the description)"
+                        },
                         "privacy": {
                           "type": "string",
                           "pattern": "^(public|unlisted|private)$",
@@ -6817,6 +6823,12 @@ export const API_TOOLS: ApiTool[] = [
                   "anyOf": [
                     {
                       "properties": {
+                        "title": {
+                          "type": "string",
+                          "maxLength": 100,
+                          "minLength": 1,
+                          "description": "Video title (the text is the description)"
+                        },
                         "privacy": {
                           "type": "string",
                           "pattern": "^(public|unlisted|private)$",
@@ -7306,6 +7318,7 @@ export const API_TOOLS: ApiTool[] = [
     "pathParams": [],
     "queryParams": [],
     "bodyParams": [
+      "title",
       "description",
       "due_at",
       "assigned_to_user_id",
@@ -7316,6 +7329,12 @@ export const API_TOOLS: ApiTool[] = [
     "inputSchema": {
       "type": "object",
       "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 200,
+          "minLength": 1,
+          "description": "Short summary of the task, shown in list views."
+        },
         "description": {
           "type": "string",
           "maxLength": 5000,
@@ -7357,7 +7376,9 @@ export const API_TOOLS: ApiTool[] = [
           "description": "Optional (reasignacion-de-tareas D-3). Active skill of the SAME tenant a member needs to take the task (`POST /tasks/{id}/take`). Only a human `task_manager` may send this key — 403 `task_skill_requires_manager` otherwise; an unknown, retired, system or foreign skill is 404 `task_skill_not_found`."
         }
       },
-      "required": [],
+      "required": [
+        "title"
+      ],
       "additionalProperties": false
     }
   },
@@ -7374,6 +7395,7 @@ export const API_TOOLS: ApiTool[] = [
     ],
     "queryParams": [],
     "bodyParams": [
+      "title",
       "description",
       "status",
       "due_at",
@@ -7388,6 +7410,19 @@ export const API_TOOLS: ApiTool[] = [
         "task_id": {
           "type": "string",
           "description": "Task document id"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "New summary for the task, or `null` to leave it unchanged."
         },
         "description": {
           "anyOf": [
@@ -7515,6 +7550,7 @@ export const API_TOOLS: ApiTool[] = [
     "queryParams": [],
     "bodyParams": [
       "skill_id",
+      "title",
       "description"
     ],
     "pathPatterns": {},
@@ -7529,6 +7565,12 @@ export const API_TOOLS: ApiTool[] = [
         "skill_id": {
           "type": "string",
           "description": "Skill required to claim this subtask (D-7)"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200,
+          "minLength": 1,
+          "description": "Subtask title."
         },
         "description": {
           "anyOf": [
@@ -7545,7 +7587,8 @@ export const API_TOOLS: ApiTool[] = [
       },
       "required": [
         "task_id",
-        "skill_id"
+        "skill_id",
+        "title"
       ],
       "additionalProperties": false
     }
