@@ -11,13 +11,13 @@ documentation itself is written in Spanish. With keys, the server adds the API t
 
 | Toolset | What the agent can do |
 |---|---|
-| `account` | Profile, balance history, consumption, businesses and notices. Always enabled: this is where the `businessId` comes from |
+| `account` | Profile, balance history, consumption, businesses, branches (**edit** a branch: name, pickup point, FEL establishment) and notices. Always enabled: this is where the `businessId` comes from |
 | `payments` | Payment links (list, view, **create** and **cancel**) and transactions |
 | `payouts` | Withdrawable balance, movements, withdrawals, withdrawal methods (masked) and charges that can move to the withdrawable balance (read only) |
 | `subscriptions` | The business's plans, subscriptions and customers; **create, edit, publish and archive** plans, **create and edit** customers, **issue** an invitation and **cancel** a subscription |
 | `terminal` | Card terminal requests, their status and the detail of a terminal payment; **create, correct and withdraw** a request (submission and documents stay in the dashboard) |
 | `invoicing` | Electronic invoices (read only: the MCP does not issue or void) |
-| `shipping` | Shipments (read only: the MCP does not dispatch) |
+| `shipping` | Shipments and the courier catalogue of states and cities (read only: the MCP does not dispatch) |
 | `sites` | Sites, articles, generation jobs, categories and search performance |
 | `analytics` | Analytics status, property, streams, dimensions, key events, tag and metrics; ad status, accounts, revenue, alerts and policy issues; heatmap sites, maps and snapshots (read only) |
 | `email` | Transactional email senders, templates, quota and messages; business email conversations, per-address mailbox (`address_id`, `folder`) and per-folder counts |

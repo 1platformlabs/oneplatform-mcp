@@ -217,6 +217,267 @@ export const API_TOOLS: ApiTool[] = [
     }
   },
   {
+    "name": "listBranches",
+    "method": "GET",
+    "path": "/api/v1/businesses/{businessId}/branches",
+    "readOnly": true,
+    "toolset": "account",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "businessId"
+    ],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "List Branches\n\nList every branch of a business, each with its assigned users.\n\nGet the businessId with listBusinessesForUser before calling this tool.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "businessId": {
+          "type": "string",
+          "description": "Business ID"
+        }
+      },
+      "required": [
+        "businessId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "getBranch",
+    "method": "GET",
+    "path": "/api/v1/businesses/{businessId}/branches/{branchId}",
+    "readOnly": true,
+    "toolset": "account",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "businessId",
+      "branchId"
+    ],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "Get Branch\n\nRetrieve details of a specific branch within a business.\n\nGet the businessId with listBusinessesForUser before calling this tool.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "businessId": {
+          "type": "string",
+          "description": "Business ID"
+        },
+        "branchId": {
+          "type": "string",
+          "description": "Branch ID"
+        }
+      },
+      "required": [
+        "businessId",
+        "branchId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "updateBranch",
+    "method": "PATCH",
+    "path": "/api/v1/businesses/{businessId}/branches/{branchId}",
+    "readOnly": false,
+    "toolset": "account",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "businessId",
+      "branchId"
+    ],
+    "queryParams": [],
+    "bodyParams": [
+      "name",
+      "pickup",
+      "establishment_code"
+    ],
+    "pathPatterns": {},
+    "description": "Update Branch\n\nPatch a branch. Two independent, optional concerns — send either or both, but not an empty body:\n\nGet the businessId with listBusinessesForUser before calling this tool.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "businessId": {
+          "type": "string",
+          "description": "Business ID"
+        },
+        "branchId": {
+          "type": "string",
+          "description": "Branch ID"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Branch display name. Explicit null is rejected: a branch always has a name."
+        },
+        "pickup": {
+          "anyOf": [
+            {
+              "properties": {
+                "address": {
+                  "type": "string",
+                  "maxLength": 300,
+                  "minLength": 5,
+                  "description": "Street address couriers should pick up the parcel from."
+                },
+                "reference": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Free-text landmark or extra guidance for finding the pickup address, or `null` if none."
+                },
+                "contact_name": {
+                  "type": "string",
+                  "maxLength": 120,
+                  "minLength": 2,
+                  "description": "Name the courier should ask for at pickup."
+                },
+                "contact_phone": {
+                  "type": "string",
+                  "maxLength": 20,
+                  "minLength": 8,
+                  "description": "Phone number the courier can reach at pickup time."
+                },
+                "lat": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "maximum": 90,
+                      "minimum": -90
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Latitude of the pickup point in decimal degrees, or `null` if not pinned on a map."
+                },
+                "lng": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "maximum": 180,
+                      "minimum": -180
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Longitude of the pickup point in decimal degrees, or `null` if not pinned on a map."
+                },
+                "state_code": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 64
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Opaque id of the state/department from the delivery geographic catalogue, or `null` if not set."
+                },
+                "city_code": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 64
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Opaque id of the city from the delivery geographic catalogue, or `null` if not set."
+                },
+                "area_code": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 64
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Opaque id of the third administrative level (zone/area) from the delivery geographic catalogue, or `null` if not set. The server resolves its display name — the client sends only the code."
+                }
+              },
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "address",
+                "contact_name",
+                "contact_phone"
+              ],
+              "description": "Client-supplied pickup block (no ``updated_at`` — the server stamps it)."
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Pickup point block. Explicit null is rejected: there is no 'clear the pickup point' use case."
+        },
+        "establishment_code": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "maximum": 9999,
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "FEL establishment code for this branch. Explicit null unassigns it."
+        }
+      },
+      "required": [
+        "businessId",
+        "branchId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "listDeliveryGeoStates",
+    "method": "GET",
+    "path": "/api/v1/deliveries/geo/states",
+    "readOnly": true,
+    "toolset": "shipping",
+    "omit": [],
+    "redact": [],
+    "pathParams": [],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "States and cities a courier can ship to\n\nThe administrative divisions the configured courier recognises, each city with the coordinates of its centre.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "listPaymentLinks",
     "method": "GET",
     "path": "/api/v1/businesses/{businessId}/payment-links",
@@ -5913,12 +6174,13 @@ export const API_TOOLS: ApiTool[] = [
       "status",
       "network",
       "account_id",
+      "source_task_id",
       "page",
       "page_size"
     ],
     "bodyParams": [],
     "pathPatterns": {},
-    "description": "Paginated posts of the caller's workspace\n\nOne page of the workspace's posts with optional `status`, `network` and `account_id` filters, the earliest `publish_at` first, each with the same view as the post detail (destinations, history, actions). Not bounded by a date range: a post waiting for approval stays listed until someone acts. Includes drafts without a date. All filters apply before counting and pagination; `page_size` at most 50. Explicit `status=pending_approval` is the approvals queue and requires an approver or workspace admin. Other list queries show non-approvers only their own pending posts, plus the other statuses. `med\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "description": "Paginated posts of the caller's workspace\n\nOne page of the workspace's posts with optional `status`, `network`, `account_id` and `source_task_id` filters (`source_task_id`: the posts made from that content task, inside the caller's portfolio), the earliest `publish_at` first, each with the same view as the post detail (destinations, history, actions). Not bounded by a date range: a post waiting for approval stays listed until someone acts. Includes drafts without a date. All filters apply before counting and pagination; `page_size` at most 50. Explicit `status=pending_approval` is the approvals queue and requires an approver or workspa\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5957,6 +6219,18 @@ export const API_TOOLS: ApiTool[] = [
             }
           ],
           "description": "Only posts for this account"
+        },
+        "source_task_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 40
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Only posts made from this content task (inside the caller's portfolio)"
         },
         "page": {
           "type": "integer",
@@ -6267,7 +6541,8 @@ export const API_TOOLS: ApiTool[] = [
       "text",
       "media_ids",
       "account_ids",
-      "network_options"
+      "network_options",
+      "source_task_id"
     ],
     "pathPatterns": {},
     "description": "Create a draft post, optionally without destination accounts\n\nCreates a `draft` with one destination per account (0-10 accounts, up to 10 media). Text or media is required even without destinations; choosing accounts is required before submitting for publication. Every destination is validated against the server's per-network rules (text length, media required, exactly one video, title and privacy for the video network); an error names the destination in `data`. `network_options.instagram` / `network_options.facebook` choose the format on those networks: `post` (the default when absent), `reel` (exactly one video; 3-900 s on the photo-and-video network, \n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
@@ -6443,6 +6718,18 @@ export const API_TOOLS: ApiTool[] = [
             }
           ],
           "description": "Per-network options"
+        },
+        "source_task_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 40
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Optional. The content task (of an agent) this post is made from, in the caller's workspace and — with per-user portfolios — of the active portfolio. Set only here: an edit never changes it. Otherwise 404 `social_source_task_not_found`"
         }
       },
       "required": [
@@ -8842,7 +9129,9 @@ export const API_TOOLS: ApiTool[] = [
             "sales_funnel",
             "invoices",
             "store_sales",
-            "merchants"
+            "merchants",
+            "withdrawable",
+            "store_ledger"
           ],
           "description": "The dataset to read"
         },

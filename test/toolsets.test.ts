@@ -84,7 +84,7 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
       'createCoupon', 'createCustomer', 'createMyIntakeLink', 'createPaymentLink', 'createProspectingProspect', 'createSocialPost', 'createSubscriptionInvitation',
       'createSubscriptionPlan', 'createSubtask', 'createTask', 'createTerminalRequest', 'importProspectingProspects', 'publishSubscriptionPlan',
       'reassignAppointment', 'rescheduleAppointment', 'rescheduleSocialPost', 'searchKnowledge', 'stopAgentRun', 'submitSocialPost',
-      'updateCoupon', 'updateCustomer', 'updateSocialPost', 'updateSubscriptionPlan', 'updateSubtaskStatus', 'updateTask',
+      'updateBranch', 'updateCoupon', 'updateCustomer', 'updateSocialPost', 'updateSubscriptionPlan', 'updateSubtaskStatus', 'updateTask',
       'updateTelemetryIssue', 'updateTerminalRequest',
     ]);
   });

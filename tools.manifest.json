@@ -27,6 +27,26 @@
       "toolset": "account"
     },
     {
+      "operationId": "listBranches",
+      "readOnly": true,
+      "toolset": "account"
+    },
+    {
+      "operationId": "getBranch",
+      "readOnly": true,
+      "toolset": "account"
+    },
+    {
+      "operationId": "updateBranch",
+      "readOnly": false,
+      "toolset": "account"
+    },
+    {
+      "operationId": "listDeliveryGeoStates",
+      "readOnly": true,
+      "toolset": "shipping"
+    },
+    {
       "operationId": "listPaymentLinks",
       "readOnly": true,
       "toolset": "payments"
