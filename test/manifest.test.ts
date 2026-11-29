@@ -125,3 +125,47 @@ describe('VD-30 resend remains a human-only customer communication', () => {
     expect(query.readOnly).toBe(true);
   });
 });
+
+describe('MCP#30 a body field named like a schema annotation survives generation', () => {
+  it('createTask, updateTask and createSubtask expose `title`', () => {
+    const byName = new Map(API_TOOLS.map((tool) => [tool.name, tool]));
+    for (const name of ['createTask', 'updateTask', 'createSubtask']) {
+      const tool = byName.get(name)!;
+      expect(tool.bodyParams).toContain('title');
+      expect(Object.keys(tool.inputSchema.properties ?? {})).toContain('title');
+    }
+    expect(byName.get('createTask')!.inputSchema.required).toContain('title');
+  });
+
+  it('every required body field of the spec reaches the tool input schema', () => {
+    if (!existsSync(specFile)) return;
+    const spec = loadSpec(specFile);
+    const ops = indexOperations(spec);
+    for (const tool of API_TOOLS) {
+      const found = [...ops.values()].find((op) => op.method === tool.method && op.path === tool.path);
+      const ref = found?.op.requestBody?.content?.['application/json']?.schema?.$ref;
+      if (!ref) continue;
+      const schema = spec.components.schemas[ref.split('/').pop()];
+      const omitted = new Set(tool.omit ?? []);
+      for (const field of schema.required ?? []) {
+        if (omitted.has(field)) continue;
+        expect(tool.inputSchema.required ?? [], `${tool.name}.${field}`).toContain(field);
+      }
+    }
+  });
+
+  it('still drops `title` and `example` used as schema annotations', () => {
+    const spec = {
+      paths: {'/x': {post: {operationId: 'makeX', requestBody: {content: {'application/json': {schema: {
+        type: 'object', title: 'XBody', required: ['title', 'example'],
+        properties: {title: {type: 'string', title: 'Title'}, example: {type: 'string', examples: ['a']}},
+      }}}}}}},
+    };
+    const {tools: [tool], errors} = buildTools(spec, {tools: [{operationId: 'makeX', toolset: 'tasks'}]}, {operationIds: [], pathPrefixes: [], writePathPrefixes: [], reviewedResponseKeys: []});
+    expect(errors).toEqual([]);
+    expect(tool.inputSchema).not.toHaveProperty('title');
+    expect(tool.inputSchema.properties.title).toEqual({type: 'string'});
+    expect(tool.inputSchema.properties.example).toEqual({type: 'string'});
+    expect(tool.inputSchema.required).toEqual(['title', 'example']);
+  });
+});
