@@ -88,10 +88,13 @@ export const TOOLSETS = ['account', 'payments', 'payouts', 'subscriptions', 'ter
 /**
  * POST operations that only READ (vertical-data VD-09). `queryData` takes its
  * widget definition as a body because it does not fit in a query string, but it
- * writes nothing: no document, no balance, no state. Closed list, by
- * operationId: any other POST marked readOnly is still an error.
+ * writes nothing: no document, no balance, no state. `checkDeliveryCodAvailability`
+ * (cod-rango-y-margen-por-mensajero RCM-03) asks whether a courier collects an
+ * amount on delivery for a shipment that exists only for the question: nothing
+ * is created or stored. Closed list, by operationId: any other POST marked
+ * readOnly is still an error.
  */
-export const READ_ONLY_POSTS = new Set(['queryData']);
+export const READ_ONLY_POSTS = new Set(['queryData', 'checkDeliveryCodAvailability']);
 
 const under = (path, prefix) => path === prefix || path.startsWith(`${prefix}/`);
 
