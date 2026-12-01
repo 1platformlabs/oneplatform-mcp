@@ -299,7 +299,7 @@ export const API_TOOLS: ApiTool[] = [
       "establishment_code"
     ],
     "pathPatterns": {},
-    "description": "Update Branch\n\nPatch a branch. Two independent, optional concerns — send either or both, but not an empty body:\n\nGet the businessId with listBusinessesForUser before calling this tool.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "description": "Update Branch\n\nPatch a branch. Two independent, optional concerns — send either or both, but not an empty body:\n\n- `pickup`: the pickup point (address, contact and optional coordinates) deliveries ship from.\n- `establishment_code`: the FEL establishment this branch invoices under, as an **integer** 1–9999. Send `null` to unassign it. Two branches of the same business cannot share a code; two different businesses can (the code is relative to the taxpayer, not global).\n\nGet the businessId with listBusinessesForUser before calling this tool.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -466,13 +466,49 @@ export const API_TOOLS: ApiTool[] = [
     "omit": [],
     "redact": [],
     "pathParams": [],
-    "queryParams": [],
+    "queryParams": [
+      "state",
+      "city",
+      "include_areas"
+    ],
     "bodyParams": [],
     "pathPatterns": {},
     "description": "States and cities a courier can ship to\n\nThe administrative divisions the configured courier recognises, each city with the coordinates of its centre.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
     "inputSchema": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "state": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "State `code`, or its name (case- and accent-insensitive)"
+        },
+        "city": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "City `code`, or its name (case- and accent-insensitive)"
+        },
+        "include_areas": {
+          "type": "boolean",
+          "description": "When false, every city is returned with `areas: []`",
+          "default": true
+        }
+      },
       "required": [],
       "additionalProperties": false
     }
@@ -8225,6 +8261,30 @@ export const API_TOOLS: ApiTool[] = [
                 }
               ],
               "description": "Profile URL of the contact person"
+            },
+            "instagram": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Company profile URL on Instagram (`https`, `instagram.com`)"
+            },
+            "facebook": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Company page URL on Facebook (`https`, `facebook.com`; a personal `profile.php` is not accepted)"
             }
           },
           "additionalProperties": false,
@@ -8346,6 +8406,30 @@ export const API_TOOLS: ApiTool[] = [
                       }
                     ],
                     "description": "Profile URL of the contact person"
+                  },
+                  "instagram": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Company profile URL on Instagram (`https`, `instagram.com`)"
+                  },
+                  "facebook": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Company page URL on Facebook (`https`, `facebook.com`; a personal `profile.php` is not accepted)"
                   }
                 },
                 "additionalProperties": false,
