@@ -106,6 +106,18 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
     expect(deniedBy(denylist, 'listPlatformGrowthOrders', '/api/v1/platform/growth/orders', 'GET')).toMatch(/path prefix/);
     expect(API_TOOLS.some((t) => /\/growth(\/|$)/.test(t.path))).toBe(false);
   });
+  it('plan desde tu web: los paquetes de anuncios y su puente de máquina quedan fuera, lecturas incluidas (MAW-09)', () => {
+    for (const [id, path, method] of [
+      ['getAdsPackageQuote', '/api/v1/ads/packages/quote', 'GET'],
+      ['listAdsPackages', '/api/v1/ads/packages', 'GET'],
+      ['getAdsPackage', '/api/v1/ads/packages/{package_id}', 'GET'],
+      ['createAdsPackage', '/api/v1/ads/packages', 'POST'],
+      ['listActionableAdsPackages', '/api/v1/integrations/ads-packages/orders/actionable', 'GET'],
+      ['deliverAdsPackage', '/api/v1/integrations/ads-packages/orders/{order_id}/deliver', 'POST'],
+    ] as const) expect(deniedBy(denylist, id, path, method), `${method} ${path}`).toMatch(/path prefix/);
+    expect(denylist.pathPrefixes).toContain('/api/v1/integrations/ads-packages');
+    expect(API_TOOLS.some((t) => /^\/api\/v1\/(ads|integrations\/ads-packages)(\/|$)/.test(t.path))).toBe(false);
+  });
   it('cupones: ni charge_fee ni cabeceras llegan al modelo', () => {
     for (const t of API_TOOLS.filter((x) => x.toolset === 'coupons')) expect(Object.keys(t.inputSchema.properties)).not.toContain('charge_fee');
     expect(API_TOOLS.filter((x) => x.toolset === 'coupons').map((x) => x.name).sort()).toEqual(['createCoupon', 'exportCouponBatch', 'getCoupon', 'getMyStoreCoupon', 'listCoupons', 'listMyCouponStores', 'listMyStoreCoupons', 'updateCoupon']);
