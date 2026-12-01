@@ -2,7 +2,7 @@ import {readFileSync, existsSync} from 'node:fs';
 import {describe, expect, it} from 'vitest';
 
 // @ts-expect-error plain ESM script without types
-import {buildTools, loadSpec, indexOperations, sensitiveKeys} from '../scripts/build-tools.mjs';
+import {buildTools, leadParagraph, loadSpec, indexOperations, sensitiveKeys} from '../scripts/build-tools.mjs';
 import {API_TOOLS} from '../src/generated/tools.js';
 
 const manifest = JSON.parse(readFileSync(new URL('../tools.manifest.json', import.meta.url), 'utf8'));
@@ -167,5 +167,27 @@ describe('MCP#30 a body field named like a schema annotation survives generation
     expect(tool.inputSchema.properties.title).toEqual({type: 'string'});
     expect(tool.inputSchema.properties.example).toEqual({type: 'string'});
     expect(tool.inputSchema.required).toEqual(['title', 'example']);
+  });
+});
+
+describe('oneplatform-mcp#29 a description that announces a list keeps the list', () => {
+  const updateBranch =
+    'Patch a branch. Two independent, optional concerns — send either or both, but not an empty body:\n\n' +
+    '- `pickup`: the pickup point.\n- `establishment_code`: the FEL establishment.\n\n' +
+    'Additive and optional throughout.\n\n- **Auth:** two tokens';
+
+  it('keeps the paragraph a trailing colon introduces, and stops after it', () => {
+    const text = leadParagraph(updateBranch);
+    expect(text).toContain('- `pickup`: the pickup point.');
+    expect(text).toContain('- `establishment_code`');
+    expect(text).not.toContain('Additive and optional');
+  });
+
+  it('a first paragraph without a colon is all the tool gets (unchanged)', () => {
+    expect(leadParagraph('One line.\n\nSecond paragraph.')).toBe('One line.');
+  });
+
+  it('stays within the cap', () => {
+    expect(leadParagraph(`Intro:\n\n${'x'.repeat(2000)}`).length).toBe(600);
   });
 });

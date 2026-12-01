@@ -103,6 +103,24 @@ export function deniedBy(denylist, operationId, path, method = 'GET') {
   return writePrefix ? `write under ${writePrefix}` : undefined;
 }
 
+/**
+ * The part of an operation description that goes into the tool: its first
+ * paragraph — plus the paragraphs it introduces. A first paragraph that ends
+ * in «:» announces a list, and cutting there left `updateBranch` ending in
+ * «send either or both, but not an empty body:» with the two concerns lost
+ * (oneplatform-mcp#29). Capped so one long description cannot flood the
+ * tool list.
+ */
+export function leadParagraph(description, cap = 600) {
+  const paragraphs = String(description ?? '').trim().split('\n\n');
+  const kept = [paragraphs[0]];
+  for (let i = 1; i < paragraphs.length && kept.at(-1).trimEnd().endsWith(':'); i += 1) {
+    kept.push(paragraphs[i]);
+  }
+  const text = kept.join('\n\n');
+  return text.slice(0, cap);
+}
+
 export function buildTools(spec, manifest, denylist) {
   const ops = indexOperations(spec);
   const errors = [];
@@ -161,7 +179,7 @@ export function buildTools(spec, manifest, denylist) {
       }
     }
     const summary = String(found.op.summary ?? entry.operationId).trim();
-    const detail = String(found.op.description ?? '').trim().split('\n\n')[0].slice(0, 600);
+    const detail = leadParagraph(found.op.description);
     const notes = [];
     if (entry.note) notes.push(entry.note.trim());
     if (found.path.includes('{businessId}')) notes.push('Get the businessId with listBusinessesForUser before calling this tool.');
