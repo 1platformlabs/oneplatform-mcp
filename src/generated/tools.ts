@@ -987,6 +987,35 @@ export const API_TOOLS: ApiTool[] = [
     }
   },
   {
+    "name": "getWebsiteCardPayments",
+    "method": "GET",
+    "path": "/api/v1/users/websites/{website_id}/card-payments",
+    "readOnly": true,
+    "toolset": "sites",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "website_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "Read whether a store's card payments are paused\n\nWhether buyers of your store can pay by card right now, who changed it last and when, whether the store's WhatsApp checkout button is ready (pausing requires it) and whether it offers cash on delivery (which keeps working while card payments are paused).\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "website_id": {
+          "type": "string",
+          "description": "Website ID"
+        }
+      },
+      "required": [
+        "website_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "listNotifications",
     "method": "GET",
     "path": "/api/v1/notifications",

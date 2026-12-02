@@ -113,6 +113,11 @@
       "toolset": "sites"
     },
     {
+      "operationId": "getWebsiteCardPayments",
+      "readOnly": true,
+      "toolset": "sites"
+    },
+    {
       "operationId": "listNotifications",
       "readOnly": true,
       "toolset": "account"
