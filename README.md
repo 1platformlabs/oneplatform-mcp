@@ -50,7 +50,9 @@ and reading contact data also stay outside: drafts are reviewed by a person in t
 redemption, the stores' redemption protocol, batch issuance and creating a store coupon (which may charge its fee)
 stay outside; a store's coupons can be read but are edited only in the dashboard. In the knowledge base, uploading, reindexing and deleting a source (indexing is
 charged and deleting does not refund it) and changing which FAQs and sites stay in sync also stay outside. In `social` the tools work on the
-person's own portfolio: the MCP does not forward the header to act on someone else's portfolio. The exact list is in
+person's own portfolio: the MCP does not forward the header to act on someone else's portfolio. Making a draft from a studio piece, a site blog post or a sales offer stays in the dashboard (those drafts are
+recorded as made there; an agent writes its own draft with `createSocialPost`), and so do the balance forecast and
+turning a comment into a sales lead. The exact list is in
 [`tools.manifest.json`](tools.manifest.json) and what can never be exposed, in [`denylist.json`](denylist.json):
 administration, credentials, webhooks, charges, tax issuance and money movements. Payouts and domains are read only.
 
