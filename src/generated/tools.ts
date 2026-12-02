@@ -6158,7 +6158,7 @@ export const API_TOOLS: ApiTool[] = [
     "queryParams": [],
     "bodyParams": [],
     "pathPatterns": {},
-    "description": "Connected accounts of the workspace\n\nAccounts of the caller's workspace with their status (`active`, `expiring`, `needs_reconnect`). Never returns a token: `token_configured` and `expires_at` only. `missing_permissions` lists the functions (`inbox`, `comment_actions`, `metrics`, `messages`) the account cannot use: `not_granted` = the authorisation did not include them (authorise again), `denied` = the network refused them at run time. It never changes `status`; an empty list means nothing to warn about. Rate limit: 240/minute.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "description": "Connected accounts of the workspace\n\nAccounts of the caller's workspace with their status (`active`, `expiring`, `needs_reconnect`). Never returns a token: `token_configured` and `expires_at` only. `missing_permissions` lists the functions (`inbox`, `comment_actions`, `metrics`, `messages`) the account cannot use: `not_granted` = the authorisation did not include them (authorise again), `denied` = the network refused them at run time. It never changes `status`; an empty list means nothing to warn about. `profile_url` is the account's public profile, derived from what the network returned, for the site's social icons: `null` when \n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
     "inputSchema": {
       "type": "object",
       "properties": {},
@@ -7028,7 +7028,7 @@ export const API_TOOLS: ApiTool[] = [
       "publish_at"
     ],
     "pathPatterns": {},
-    "description": "Schedule a post, or send it to approval\n\nWith `publish_at` (UTC; future, within a year). When the workspace requires approval and the caller is not an approver, the post goes to `pending_approval` and the approvers are notified. Otherwise every destination becomes `scheduled` and the caller becomes the payer (their primary balance). Each destination is re-validated now, including the short-video network's options against what the network allows at this moment. `warnings` may list destinations whose network daily ceiling is reached (they wait until it frees up).\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "description": "Schedule a post, or send it to approval\n\nWith `publish_at` (UTC; future, within a year). When the workspace requires approval and the caller is not an approver, the post goes to `pending_approval` and the approvers are notified. Otherwise every destination becomes `scheduled` and the caller becomes the payer (their primary balance). Each destination is re-validated now, including the short-video network's options against what the network allows at this moment. `warnings` may list destinations whose network daily ceiling is reached (they wait until it frees up) and, only when the caller is the payer, `social_balance_short` (`posts_sho\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
     "inputSchema": {
       "type": "object",
       "properties": {
