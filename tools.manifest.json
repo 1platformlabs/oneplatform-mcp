@@ -131,6 +131,21 @@
       "toolset": "payments"
     },
     {
+      "operationId": "listEmbedDomains",
+      "readOnly": true,
+      "toolset": "payments"
+    },
+    {
+      "operationId": "registerEmbedDomain",
+      "readOnly": false,
+      "toolset": "payments"
+    },
+    {
+      "operationId": "removeEmbedDomain",
+      "readOnly": false,
+      "toolset": "payments"
+    },
+    {
       "operationId": "getCashOutSummary",
       "readOnly": true,
       "toolset": "payouts"
