@@ -2,7 +2,7 @@ import {readFileSync, existsSync} from 'node:fs';
 import {describe, expect, it} from 'vitest';
 
 // @ts-expect-error plain ESM script without types
-import {buildTools, loadSpec, indexOperations, sensitiveKeys} from '../scripts/build-tools.mjs';
+import {buildTools, leadParagraph, loadSpec, indexOperations, sensitiveKeys} from '../scripts/build-tools.mjs';
 import {API_TOOLS} from '../src/generated/tools.js';
 
 const manifest = JSON.parse(readFileSync(new URL('../tools.manifest.json', import.meta.url), 'utf8'));
@@ -85,5 +85,109 @@ describe('T-22 redaction of sensitive response keys', () => {
 
   it('a new *_secret key in a schema is detected', () => {
     expect([...sensitiveKeys({type: 'object', properties: {data: {type: 'object', properties: {signing_secret: {type: 'string'}}}}})]).toEqual(['signing_secret']);
+  });
+});
+
+
+describe('VD-30 resend remains a human-only customer communication', () => {
+  it('rejects a sendPaymentLinkAgain manifest entry even when the API exposes it', () => {
+    const spec = {paths: {'/api/v1/payment-links/{link_id}/send-again': {
+      post: {operationId: 'sendPaymentLinkAgain', responses: {'202': {description: 'Accepted'}}},
+    }}};
+    const attempted = {tools: [{operationId: 'sendPaymentLinkAgain', readOnly: false, toolset: 'payments'}]};
+    expect(buildTools(spec, attempted, denylist).errors)
+      .toContain('sendPaymentLinkAgain: in the denylist (operationId sendPaymentLinkAgain)');
+    expect(manifest.tools.some((tool: {operationId: string}) => tool.operationId === 'sendPaymentLinkAgain')).toBe(false);
+  });
+
+  it('keeps every data operation read-only', () => {
+    const dataTools = manifest.tools.filter((tool: {toolset: string}) => tool.toolset === 'data');
+    expect(dataTools.length).toBeGreaterThan(0);
+    expect(dataTools.every((tool: {readOnly: boolean}) => tool.readOnly)).toBe(true);
+  });
+
+  it('denies starter initialization while keeping the dashboard listing read-only', () => {
+    const spec = {paths: {'/api/v1/data/dashboards/initialize': {
+      post: {operationId: 'initializeDataDashboard', responses: {'200': {description: 'Initialized'}}},
+    }}};
+    expect(buildTools(spec, {tools: [{operationId: 'initializeDataDashboard', readOnly: false, toolset: 'data'}]}, denylist).errors)
+      .toContain('initializeDataDashboard: in the denylist (operationId initializeDataDashboard)');
+    expect(API_TOOLS.find((tool) => tool.name === 'listDataDashboards')?.readOnly).toBe(true);
+  });
+
+  it('exposes merchant data and creation cohorts through the bounded query tool', () => {
+    const query = API_TOOLS.find((tool) => tool.name === 'queryData')!;
+    expect(query.inputSchema.properties.dataset).toMatchObject({enum: expect.arrayContaining(['merchants'])});
+    expect(query.inputSchema.properties.time_field).toMatchObject({
+      enum: ['local_date', 'created_date', 'paid_date'], default: 'local_date',
+    });
+    expect(query.bodyParams).toContain('time_field');
+    expect(query.readOnly).toBe(true);
+  });
+});
+
+describe('MCP#30 a body field named like a schema annotation survives generation', () => {
+  it('createTask, updateTask and createSubtask expose `title`', () => {
+    const byName = new Map(API_TOOLS.map((tool) => [tool.name, tool]));
+    for (const name of ['createTask', 'updateTask', 'createSubtask']) {
+      const tool = byName.get(name)!;
+      expect(tool.bodyParams).toContain('title');
+      expect(Object.keys(tool.inputSchema.properties ?? {})).toContain('title');
+    }
+    expect(byName.get('createTask')!.inputSchema.required).toContain('title');
+  });
+
+  it('every required body field of the spec reaches the tool input schema', () => {
+    if (!existsSync(specFile)) return;
+    const spec = loadSpec(specFile);
+    const ops = indexOperations(spec);
+    for (const tool of API_TOOLS) {
+      const found = [...ops.values()].find((op) => op.method === tool.method && op.path === tool.path);
+      const ref = found?.op.requestBody?.content?.['application/json']?.schema?.$ref;
+      if (!ref) continue;
+      const schema = spec.components.schemas[ref.split('/').pop()];
+      const omitted = new Set(tool.omit ?? []);
+      for (const field of schema.required ?? []) {
+        if (omitted.has(field)) continue;
+        expect(tool.inputSchema.required ?? [], `${tool.name}.${field}`).toContain(field);
+      }
+    }
+  });
+
+  it('still drops `title` and `example` used as schema annotations', () => {
+    const spec = {
+      paths: {'/x': {post: {operationId: 'makeX', requestBody: {content: {'application/json': {schema: {
+        type: 'object', title: 'XBody', required: ['title', 'example'],
+        properties: {title: {type: 'string', title: 'Title'}, example: {type: 'string', examples: ['a']}},
+      }}}}}}},
+    };
+    const {tools: [tool], errors} = buildTools(spec, {tools: [{operationId: 'makeX', toolset: 'tasks'}]}, {operationIds: [], pathPrefixes: [], writePathPrefixes: [], reviewedResponseKeys: []});
+    expect(errors).toEqual([]);
+    expect(tool.inputSchema).not.toHaveProperty('title');
+    expect(tool.inputSchema.properties.title).toEqual({type: 'string'});
+    expect(tool.inputSchema.properties.example).toEqual({type: 'string'});
+    expect(tool.inputSchema.required).toEqual(['title', 'example']);
+  });
+});
+
+describe('oneplatform-mcp#29 a description that announces a list keeps the list', () => {
+  const updateBranch =
+    'Patch a branch. Two independent, optional concerns — send either or both, but not an empty body:\n\n' +
+    '- `pickup`: the pickup point.\n- `establishment_code`: the FEL establishment.\n\n' +
+    'Additive and optional throughout.\n\n- **Auth:** two tokens';
+
+  it('keeps the paragraph a trailing colon introduces, and stops after it', () => {
+    const text = leadParagraph(updateBranch);
+    expect(text).toContain('- `pickup`: the pickup point.');
+    expect(text).toContain('- `establishment_code`');
+    expect(text).not.toContain('Additive and optional');
+  });
+
+  it('a first paragraph without a colon is all the tool gets (unchanged)', () => {
+    expect(leadParagraph('One line.\n\nSecond paragraph.')).toBe('One line.');
+  });
+
+  it('stays within the cap', () => {
+    expect(leadParagraph(`Intro:\n\n${'x'.repeat(2000)}`).length).toBe(600);
   });
 });

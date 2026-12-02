@@ -1,10 +1,10 @@
 import {readFileSync} from 'node:fs';
 import {describe, expect, it} from 'vitest';
 
-import {buildTools, deniedBy, loadSpec, TOOLSETS as BUILD_TOOLSETS} from '../scripts/build-tools.mjs';
+import {buildTools, deniedBy, indexOperations, loadSpec, READ_ONLY_POSTS, TOOLSETS as BUILD_TOOLSETS} from '../scripts/build-tools.mjs';
 import {API_TOOLS} from '../src/generated/tools.js';
 import {handleCall} from '../src/server.js';
-import {parseToolsets, TOOLSETS} from '../src/toolsets.js';
+import {LEGACY_TOOLSET_ALIASES, parseToolsets, TOOLSETS} from '../src/toolsets.js';
 import {connect, fakeApi, KEYS} from './helpers.js';
 
 const denylist = JSON.parse(readFileSync(new URL('../denylist.json', import.meta.url), 'utf8'));
@@ -16,21 +16,31 @@ describe('toolsets por vertical', () => {
     for (const tool of API_TOOLS) expect(TOOLSETS).toContain(tool.toolset);
     for (const set of TOOLSETS) expect(API_TOOLS.some((t) => t.toolset === set)).toBe(true);
   });
-  it('sin selección = todas; con selección suma siempre cuenta', () => {
+  it('sin selección = todas; con selección suma siempre account', () => {
     expect(parseToolsets(undefined)).toBeUndefined();
+    expect(parseToolsets(' all ')).toBeUndefined();
     expect(parseToolsets(' todos ')).toBeUndefined();
-    expect([...parseToolsets('Pagos, envios')!].sort()).toEqual(['cuenta', 'envios', 'pagos']);
+    expect([...parseToolsets('Payments, shipping')!].sort()).toEqual(['account', 'payments', 'shipping']);
+    expect(() => parseToolsets('payments,payroll')).toThrow(/payroll/);
+  });
+  it('los nombres en español de 0.3.0 siguen funcionando como alias', () => {
+    expect([...parseToolsets('Pagos, envios')!].sort()).toEqual(['account', 'payments', 'shipping']);
+    expect([...parseToolsets('cuenta,cupones,payments')!].sort()).toEqual(['account', 'coupons', 'payments']);
+    for (const [alias, name] of Object.entries(LEGACY_TOOLSET_ALIASES)) {
+      expect(TOOLSETS).toContain(name);
+      expect(TOOLSETS as readonly string[]).not.toContain(alias);
+    }
     expect(() => parseToolsets('pagos,nomina')).toThrow(/nomina/);
   });
-  it('tools/list con un toolset lista sólo esa vertical más cuenta y la documentación', async () => {
-    const {client} = await connect({fetch: fakeApi().fetch, credentials: KEYS, toolsets: parseToolsets('envios')});
+  it('tools/list con un toolset lista sólo esa vertical más account y la documentación', async () => {
+    const {client} = await connect({fetch: fakeApi().fetch, credentials: KEYS, toolsets: parseToolsets('shipping')});
     const names = (await client.listTools()).tools.map((t) => t.name);
-    const expected = API_TOOLS.filter((t) => t.toolset === 'envios' || t.toolset === 'cuenta').map((t) => t.name);
+    const expected = API_TOOLS.filter((t) => t.toolset === 'shipping' || t.toolset === 'account').map((t) => t.name);
     expect(names.sort()).toEqual(['api_get_operation', 'docs_get_page', 'docs_search', ...expected].sort());
   });
   it('llamar una tool de un toolset apagado no toca la red', async () => {
     const api = fakeApi();
-    const r = await handleCall('listInvoices', {businessId: 'b1'}, {credentials: KEYS, apiBase: 'https://api-qa.1platform.pro/api/v1', fetch: api.fetch, broker: undefined as never, docs: undefined as never, toolsets: parseToolsets('envios')});
+    const r = await handleCall('listInvoices', {businessId: 'b1'}, {credentials: KEYS, apiBase: 'https://api-qa.1platform.pro/api/v1', fetch: api.fetch, broker: undefined as never, docs: undefined as never, toolsets: parseToolsets('shipping')});
     expect(r.isError).toBe(true);
     expect(api.calls).toHaveLength(0);
   });
@@ -44,7 +54,7 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
   });
   it('el manifiesto no puede sumar un retiro ni un registro de dominio', () => {
     for (const operationId of ['requestCashOutPayout', 'registerDomain', 'renewDomain']) {
-      const {errors} = buildTools(loadSpec(specFile), {tools: [{operationId, readOnly: false, toolset: 'retiros'}]}, denylist);
+      const {errors} = buildTools(loadSpec(specFile), {tools: [{operationId, readOnly: false, toolset: 'payouts'}]}, denylist);
       expect(errors.join()).toMatch(/denylist/);
     }
   });
@@ -52,17 +62,79 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
     expect(buildTools(loadSpec(specFile), {tools: [{operationId: 'stopAgentRun', readOnly: true, toolset: 'agentes'}]}, denylist).errors.join()).toMatch(/readOnly but POST/);
     expect(buildTools(loadSpec(specFile), {tools: [{operationId: 'listAgents', readOnly: true, toolset: 'nomina'}]}, denylist).errors.join()).toMatch(/toolset/);
   });
-  it('las escrituras del manifiesto son exactamente las revisadas (ninguna cobra en el acto, factura ni mueve dinero)', () => {
+  it('a POST only passes as read-only when it is on the closed list (vertical-data: queryData)', () => {
+    expect([...READ_ONLY_POSTS]).toEqual(['queryData']);
+    const ok = buildTools(loadSpec(specFile), {tools: [{operationId: 'queryData', readOnly: true, toolset: 'data'}]}, denylist);
+    expect(ok.errors).toEqual([]);
+    expect(ok.tools[0]).toMatchObject({method: 'POST', readOnly: true});
+    // The other two POST endpoints of the same vertical do NOT get through that door.
+    for (const operationId of ['queryDataBatch', 'createDataDashboard']) {
+      expect(buildTools(loadSpec(specFile), {tools: [{operationId, readOnly: true, toolset: 'data'}]}, denylist).errors.join()).toMatch(/readOnly but POST/);
+    }
+  });
+  it('the data toolset only reads: catalog, query and dashboards', () => {
+    expect(API_TOOLS.filter((t) => t.toolset === 'data').map((t) => [t.name, t.readOnly]).sort()).toEqual([
+      ['getDataCatalog', true], ['listDataDashboards', true], ['queryData', true],
+    ]);
+  });
+  it('las escrituras del manifiesto son exactamente las revisadas (ninguna factura ni mueve dinero; la única que cobra en el acto es searchKnowledge, con su precio en la descripción)', () => {
     expect(API_TOOLS.filter((t) => !t.readOnly).map((t) => t.name).sort()).toEqual([
       'archiveSubscriptionPlan', 'assignTask', 'bookAppointment', 'cancelAppointment', 'cancelMerchantSubscription',
       'cancelPaymentLink', 'cancelSocialPost', 'cancelTerminalRequest', 'completeAppointment', 'createBookingLink',
-      'createCustomer', 'createMyIntakeLink', 'createPaymentLink', 'createProspectingProspect', 'createSocialPost', 'createSubscriptionInvitation',
+      'createCoupon', 'createCustomer', 'createMyIntakeLink', 'createPaymentLink', 'createProspectingProspect', 'createSocialPost', 'createSubscriptionInvitation',
       'createSubscriptionPlan', 'createSubtask', 'createTask', 'createTerminalRequest', 'importProspectingProspects', 'publishSubscriptionPlan',
       // dominios-para-cobro-embebido: pedir el alta o la baja de un dominio abre una solicitud al equipo; no cobra ni mueve dinero.
-      'reassignAppointment', 'registerEmbedDomain', 'removeEmbedDomain', 'rescheduleAppointment', 'rescheduleSocialPost', 'stopAgentRun', 'submitSocialPost',
-      'updateCustomer', 'updateSocialPost', 'updateSubscriptionPlan', 'updateSubtaskStatus', 'updateTask',
+      'reassignAppointment', 'registerEmbedDomain', 'removeEmbedDomain', 'rescheduleAppointment', 'rescheduleSocialPost', 'searchKnowledge', 'stopAgentRun', 'submitSocialPost',
+      'updateBranch', 'updateCoupon', 'updateCustomer', 'updateSocialPost', 'updateSubscriptionPlan', 'updateSubtaskStatus', 'updateTask',
       'updateTelemetryIssue', 'updateTerminalRequest',
     ]);
+  });
+  it('cupones: las rutas de máquina, el canje de saldo y el protocolo de canje están en la denylist', () => {
+    expect(deniedBy(denylist, 'redeemBalanceCoupon', '/api/v1/users/coupons/redeem', 'POST')).toMatch(/path prefix/);
+    expect(deniedBy(denylist, 'reserveStoreCoupon', '/api/v1/integrations/coupons/stores/{slug}/redemptions', 'POST')).toMatch(/path prefix/);
+    expect(deniedBy(denylist, 'reserveCoupon', '/api/v1/coupons/redemptions', 'POST')).toMatch(/path prefix/);
+    expect(deniedBy(denylist, 'confirmCouponRedemption', '/api/v1/coupons/redemptions/{redemption_id}/confirm', 'POST')).toMatch(/path prefix/);
+    expect(deniedBy(denylist, 'createPlatformCoupon', '/api/v1/platform/coupons', 'POST')).toMatch(/path prefix/);
+    expect(deniedBy(denylist, 'createCouponBatch', '/api/v1/coupons/batches', 'POST')).toMatch(/operationId/);
+    expect(deniedBy(denylist, 'listCoupons', '/api/v1/coupons', 'GET')).toBeUndefined();
+  });
+  it('crecimiento: /growth y /platform/growth quedan fuera enteros, lecturas incluidas (VCR-10 CA-2)', () => {
+    const spec = loadSpec(specFile);
+    const growth = [...indexOperations(spec).entries()].filter(([, o]) => /^\/api\/v1\/(platform\/)?growth(\/|$)/.test(o.path));
+    expect(growth.length).toBeGreaterThan(0);
+    for (const [id, o] of growth) expect(deniedBy(denylist, id, o.path, o.method), `${o.method} ${o.path}`).toMatch(/path prefix/);
+    expect(deniedBy(denylist, 'getGrowthCatalog', '/api/v1/growth/catalog', 'GET')).toMatch(/path prefix/);
+    expect(deniedBy(denylist, 'listPlatformGrowthOrders', '/api/v1/platform/growth/orders', 'GET')).toMatch(/path prefix/);
+    expect(API_TOOLS.some((t) => /\/growth(\/|$)/.test(t.path))).toBe(false);
+  });
+  it('cupones: ni charge_fee ni cabeceras llegan al modelo', () => {
+    for (const t of API_TOOLS.filter((x) => x.toolset === 'coupons')) expect(Object.keys(t.inputSchema.properties)).not.toContain('charge_fee');
+    expect(API_TOOLS.filter((x) => x.toolset === 'coupons').map((x) => x.name).sort()).toEqual(['createCoupon', 'exportCouponBatch', 'getCoupon', 'getMyStoreCoupon', 'listCoupons', 'listMyCouponStores', 'listMyStoreCoupons', 'updateCoupon']);
+  });
+  it('base de conocimiento: se listan fuentes, uso y sincronización y se prueba una búsqueda; subir, reindexar, borrar y cambiar la sincronización quedan fuera', () => {
+    expect(API_TOOLS.filter((x) => x.path.startsWith('/api/v1/knowledge/')).map((x) => x.name).sort()).toEqual(['getKnowledgeSync', 'getKnowledgeUsage', 'listKnowledgeSources', 'searchKnowledge']);
+    for (const operationId of ['createKnowledgeSource', 'reindexKnowledgeSource', 'deleteKnowledgeSource', 'updateKnowledgeSync']) {
+      expect(denylist.operationIds).toContain(operationId);
+      expect(denylist.$comment).toContain(operationId);
+    }
+    const {errors} = buildTools(loadSpec(specFile), {tools: [{operationId: 'createKnowledgeSource', readOnly: false, toolset: 'agents'}]}, denylist);
+    expect(errors.join()).toMatch(/createKnowledgeSource: in the denylist/);
+  });
+  it('searchKnowledge cobra por llamada: pide confirmación y su descripción dice el precio', () => {
+    const tool = API_TOOLS.find((t) => t.name === 'searchKnowledge')!;
+    expect(tool.readOnly).toBe(false);
+    expect(tool.toolset).toBe('agents');
+    expect(tool.description).toMatch(/US\$0\.02/);
+    expect(tool.description).toMatch(/getBalanceHistory/);
+  });
+  it('note del manifiesto: se suma a la descripción y tiene que ser texto no vacío', () => {
+    const spec = loadSpec(specFile);
+    const ok = buildTools(spec, {tools: [{operationId: 'listAgents', readOnly: true, toolset: 'agents', note: 'Nota de prueba.'}]}, denylist);
+    expect(ok.errors).toEqual([]);
+    expect(ok.tools[0].description).toContain('Nota de prueba.');
+    for (const note of ['', '   ', 3]) {
+      expect(buildTools(spec, {tools: [{operationId: 'listAgents', readOnly: true, toolset: 'agents', note}]}, denylist).errors.join()).toMatch(/note must be a non-empty string/);
+    }
   });
   it('los enlaces de agenda no pueden revocar el enlace vigente (rotate fuera del esquema)', () => {
     for (const name of ['createBookingLink', 'createMyIntakeLink']) {
@@ -76,6 +148,7 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
     const names = new Set(API_TOOLS.map((t) => t.name));
     for (const excluded of ['publishSocialPostNow', 'approveSocialPost', 'replySocialComment', 'resolveSocialTarget', 'reassignSocialTargetPayer',
       'deleteSocialPost', 'createStudioOrder', 'payStudioDebt', 'createStudioPresenter', 'deleteStudioPresenter', 'submitTerminalRequest',
+      'createCouponBatch', 'createMyStoreCoupon', 'redeemBalanceCoupon', 'createKnowledgeSource', 'reindexKnowledgeSource', 'deleteKnowledgeSource', 'updateKnowledgeSync', 'reserveCoupon', 'validateCoupon', 'confirmCouponRedemption', 'releaseCouponRedemption',
       'deleteTask', 'deleteTaskAttachment', 'quoteCashOutPayout', 'requestCashOutPayout']) {
       expect(names.has(excluded)).toBe(false);
     }
