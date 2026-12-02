@@ -12,7 +12,7 @@ documentation itself is written in Spanish. With keys, the server adds the API t
 | Toolset | What the agent can do |
 |---|---|
 | `account` | Profile, balance history, consumption, businesses, branches (**edit** a branch: name, pickup point, FEL establishment) and notices. Always enabled: this is where the `businessId` comes from |
-| `payments` | Payment links (list, view, **create** and **cancel**) and transactions |
+| `payments` | Payment links (list, view, **create** and **cancel**), transactions and embedded checkout domains (list, **register** and **remove**) |
 | `payouts` | Withdrawable balance, movements, withdrawals, withdrawal methods (masked) and charges that can move to the withdrawable balance (read only) |
 | `subscriptions` | The business's plans, subscriptions and customers; **create, edit, publish and archive** plans, **create and edit** customers, **issue** an invitation and **cancel** a subscription |
 | `terminal` | Card terminal requests, their status and the detail of a terminal payment; **create, correct and withdraw** a request (submission and documents stay in the dashboard) |
