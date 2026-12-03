@@ -63,7 +63,7 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
     expect(buildTools(loadSpec(specFile), {tools: [{operationId: 'listAgents', readOnly: true, toolset: 'nomina'}]}, denylist).errors.join()).toMatch(/toolset/);
   });
   it('a POST only passes as read-only when it is on the closed list (vertical-data: queryData)', () => {
-    expect([...READ_ONLY_POSTS]).toEqual(['queryData']);
+    expect([...READ_ONLY_POSTS]).toEqual(['queryData', 'checkDeliveryCodAvailability']);
     const ok = buildTools(loadSpec(specFile), {tools: [{operationId: 'queryData', readOnly: true, toolset: 'data'}]}, denylist);
     expect(ok.errors).toEqual([]);
     expect(ok.tools[0]).toMatchObject({method: 'POST', readOnly: true});
@@ -71,6 +71,14 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
     for (const operationId of ['queryDataBatch', 'createDataDashboard']) {
       expect(buildTools(loadSpec(specFile), {tools: [{operationId, readOnly: true, toolset: 'data'}]}, denylist).errors.join()).toMatch(/readOnly but POST/);
     }
+  });
+  it('the shipping toolset only reads, cash-on-delivery availability included (cod-rango RCM-05)', () => {
+    expect(API_TOOLS.filter((t) => t.toolset === 'shipping').map((t) => [t.name, t.readOnly]).sort()).toEqual([
+      ['checkDeliveryCodAvailability', true], ['getDelivery', true], ['listDeliveries', true], ['listDeliveryGeoStates', true],
+    ]);
+    const cod = API_TOOLS.find((t) => t.name === 'checkDeliveryCodAvailability')!;
+    expect(cod.method).toBe('POST');
+    expect(cod.bodyParams).toEqual(expect.arrayContaining(['branch_id', 'dropoff', 'weight_grams', 'cod_amount']));
   });
   it('the data toolset only reads: catalog, query and dashboards', () => {
     expect(API_TOOLS.filter((t) => t.toolset === 'data').map((t) => [t.name, t.readOnly]).sort()).toEqual([
@@ -83,7 +91,8 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
       'cancelPaymentLink', 'cancelSocialPost', 'cancelTerminalRequest', 'completeAppointment', 'createBookingLink',
       'createCoupon', 'createCustomer', 'createMyIntakeLink', 'createPaymentLink', 'createProspectingProspect', 'createSocialPost', 'createSubscriptionInvitation',
       'createSubscriptionPlan', 'createSubtask', 'createTask', 'createTerminalRequest', 'importProspectingProspects', 'publishSubscriptionPlan',
-      'reassignAppointment', 'rescheduleAppointment', 'rescheduleSocialPost', 'searchKnowledge', 'stopAgentRun', 'submitSocialPost',
+      // dominios-para-cobro-embebido: pedir el alta o la baja de un dominio abre una solicitud al equipo; no cobra ni mueve dinero.
+      'reassignAppointment', 'registerEmbedDomain', 'removeEmbedDomain', 'rescheduleAppointment', 'rescheduleSocialPost', 'searchKnowledge', 'stopAgentRun', 'submitSocialPost',
       'updateBranch', 'updateCoupon', 'updateCustomer', 'updateSocialPost', 'updateSubscriptionPlan', 'updateSubtaskStatus', 'updateTask',
       'updateTelemetryIssue', 'updateTerminalRequest',
     ]);

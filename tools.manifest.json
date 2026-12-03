@@ -93,6 +93,11 @@
       "toolset": "shipping"
     },
     {
+      "operationId": "checkDeliveryCodAvailability",
+      "readOnly": true,
+      "toolset": "shipping"
+    },
+    {
       "operationId": "listMyWebsites",
       "readOnly": true,
       "redact": [
@@ -127,6 +132,21 @@
     },
     {
       "operationId": "cancelPaymentLink",
+      "readOnly": false,
+      "toolset": "payments"
+    },
+    {
+      "operationId": "listEmbedDomains",
+      "readOnly": true,
+      "toolset": "payments"
+    },
+    {
+      "operationId": "registerEmbedDomain",
+      "readOnly": false,
+      "toolset": "payments"
+    },
+    {
+      "operationId": "removeEmbedDomain",
       "readOnly": false,
       "toolset": "payments"
     },
