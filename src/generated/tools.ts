@@ -299,7 +299,7 @@ export const API_TOOLS: ApiTool[] = [
       "establishment_code"
     ],
     "pathPatterns": {},
-    "description": "Update Branch\n\nPatch a branch. Two independent, optional concerns — send either or both, but not an empty body:\n\nGet the businessId with listBusinessesForUser before calling this tool.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "description": "Update Branch\n\nPatch a branch. Two independent, optional concerns — send either or both, but not an empty body:\n\n- `pickup`: the pickup point (address, contact and optional coordinates) deliveries ship from.\n- `establishment_code`: the FEL establishment this branch invoices under, as an **integer** 1–9999. Send `null` to unassign it. Two branches of the same business cannot share a code; two different businesses can (the code is relative to the taxpayer, not global).\n\nGet the businessId with listBusinessesForUser before calling this tool.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -466,13 +466,49 @@ export const API_TOOLS: ApiTool[] = [
     "omit": [],
     "redact": [],
     "pathParams": [],
-    "queryParams": [],
+    "queryParams": [
+      "state",
+      "city",
+      "include_areas"
+    ],
     "bodyParams": [],
     "pathPatterns": {},
     "description": "States and cities a courier can ship to\n\nThe administrative divisions the configured courier recognises, each city with the coordinates of its centre.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
     "inputSchema": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "state": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "State `code`, or its name (case- and accent-insensitive)"
+        },
+        "city": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "City `code`, or its name (case- and accent-insensitive)"
+        },
+        "include_areas": {
+          "type": "boolean",
+          "description": "When false, every city is returned with `areas: []`",
+          "default": true
+        }
+      },
       "required": [],
       "additionalProperties": false
     }
@@ -1259,6 +1295,116 @@ export const API_TOOLS: ApiTool[] = [
       "required": [
         "businessId",
         "linkId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "listEmbedDomains",
+    "method": "GET",
+    "path": "/api/v1/payment-embed-domains",
+    "readOnly": true,
+    "toolset": "payments",
+    "omit": [],
+    "redact": [],
+    "pathParams": [],
+    "queryParams": [
+      "limit",
+      "cursor"
+    ],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "List Payment Embed Domains\n\nLists the domains of the caller's workspace where the payment is embedded (removed ones are not listed), each with its state and the team's last answer (`last_request`). `enabled` says whether new requests can be made right now. Newest first; `limit` ≤ 100 and `cursor` = the `next_cursor` of the previous page. Two-token, workspace admin. Rate limit: 200 req/min.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "maximum": 100,
+          "minimum": 1,
+          "description": "Page size (1-100).",
+          "default": 20
+        },
+        "cursor": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 24
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`next_cursor` of the previous page."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "registerEmbedDomain",
+    "method": "POST",
+    "path": "/api/v1/payment-embed-domains",
+    "readOnly": false,
+    "toolset": "payments",
+    "omit": [],
+    "redact": [],
+    "pathParams": [],
+    "queryParams": [],
+    "bodyParams": [
+      "domain",
+      "label"
+    ],
+    "pathPatterns": {},
+    "description": "Register A Payment Embed Domain\n\nRegisters a domain where the workspace will embed the payment page. The entry is born `pending` and the platform team is asked to enable it in the workspace's OWN payment account; once they answer it becomes `active` or `rejected`. Only for workspaces with a payment account of their own (422 `embed_domain_needs_dedicated_account`, `data.reason` = `shared` | `ambiguous`). Two-token, workspace admin; refused under impersonation. Rate limit: 40 req/min.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "domain": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "description": "Public hostname where the payment is embedded. `https://`, a trailing `/` and a trailing `.` are removed and the value is lower-cased; a port, a path, a wildcard, a non-ASCII name or a private address are refused (422 `embed_domain_invalid`)."
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Optional name to recognise the domain (≤ 80 characters, plain text).",
+          "default": ""
+        }
+      },
+      "required": [
+        "domain"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "removeEmbedDomain",
+    "method": "DELETE",
+    "path": "/api/v1/payment-embed-domains/{entry_id}",
+    "readOnly": false,
+    "toolset": "payments",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "entry_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "Remove A Payment Embed Domain\n\nAsks for the removal of a domain. An `active` domain becomes `removal_pending` (202) and the team is asked to remove it from the payment account; a `rejected` one is removed at once (200). A domain with a request in progress (`pending`, `removal_pending`) cannot be removed (409). Two-token, workspace admin; refused under impersonation. Rate limit: 40 req/min.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "entry_id": {
+          "type": "string",
+          "description": "Id of the domain entry."
+        }
+      },
+      "required": [
+        "entry_id"
       ],
       "additionalProperties": false
     }
@@ -6229,7 +6375,7 @@ export const API_TOOLS: ApiTool[] = [
     "queryParams": [],
     "bodyParams": [],
     "pathPatterns": {},
-    "description": "Connected accounts of the workspace\n\nAccounts of the caller's workspace with their status (`active`, `expiring`, `needs_reconnect`). Never returns a token: `token_configured` and `expires_at` only. `missing_permissions` lists the functions (`inbox`, `comment_actions`, `metrics`, `messages`) the account cannot use: `not_granted` = the authorisation did not include them (authorise again), `denied` = the network refused them at run time. It never changes `status`; an empty list means nothing to warn about. Rate limit: 240/minute.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "description": "Connected accounts of the workspace\n\nAccounts of the caller's workspace with their status (`active`, `expiring`, `needs_reconnect`). Never returns a token: `token_configured` and `expires_at` only. `missing_permissions` lists the functions (`inbox`, `comment_actions`, `metrics`, `messages`) the account cannot use: `not_granted` = the authorisation did not include them (authorise again), `denied` = the network refused them at run time. It never changes `status`; an empty list means nothing to warn about. `profile_url` is the account's public profile, derived from what the network returned, for the site's social icons: `null` when \n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
     "inputSchema": {
       "type": "object",
       "properties": {},
@@ -7099,7 +7245,7 @@ export const API_TOOLS: ApiTool[] = [
       "publish_at"
     ],
     "pathPatterns": {},
-    "description": "Schedule a post, or send it to approval\n\nWith `publish_at` (UTC; future, within a year). When the workspace requires approval and the caller is not an approver, the post goes to `pending_approval` and the approvers are notified. Otherwise every destination becomes `scheduled` and the caller becomes the payer (their primary balance). Each destination is re-validated now, including the short-video network's options against what the network allows at this moment. `warnings` may list destinations whose network daily ceiling is reached (they wait until it frees up).\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "description": "Schedule a post, or send it to approval\n\nWith `publish_at` (UTC; future, within a year). When the workspace requires approval and the caller is not an approver, the post goes to `pending_approval` and the approvers are notified. Otherwise every destination becomes `scheduled` and the caller becomes the payer (their primary balance). Each destination is re-validated now, including the short-video network's options against what the network allows at this moment. `warnings` may list destinations whose network daily ceiling is reached (they wait until it frees up) and, only when the caller is the payer, `social_balance_short` (`posts_sho\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -8332,6 +8478,30 @@ export const API_TOOLS: ApiTool[] = [
                 }
               ],
               "description": "Profile URL of the contact person"
+            },
+            "instagram": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Company profile URL on Instagram (`https`, `instagram.com`)"
+            },
+            "facebook": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Company page URL on Facebook (`https`, `facebook.com`; a personal `profile.php` is not accepted)"
             }
           },
           "additionalProperties": false,
@@ -8453,6 +8623,30 @@ export const API_TOOLS: ApiTool[] = [
                       }
                     ],
                     "description": "Profile URL of the contact person"
+                  },
+                  "instagram": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Company profile URL on Instagram (`https`, `instagram.com`)"
+                  },
+                  "facebook": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Company page URL on Facebook (`https`, `facebook.com`; a personal `profile.php` is not accepted)"
                   }
                 },
                 "additionalProperties": false,
