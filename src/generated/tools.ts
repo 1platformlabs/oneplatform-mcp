@@ -912,6 +912,113 @@ export const API_TOOLS: ApiTool[] = [
     }
   },
   {
+    "name": "checkDeliveryCodAvailability",
+    "method": "POST",
+    "path": "/api/v1/businesses/{businessId}/deliveries/cod-availability",
+    "readOnly": true,
+    "toolset": "shipping",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "businessId"
+    ],
+    "queryParams": [],
+    "bodyParams": [
+      "branch_id",
+      "dropoff",
+      "weight_grams",
+      "cod_amount"
+    ],
+    "pathPatterns": {},
+    "description": "Check whether a courier collects an amount on delivery\n\nAsk, BEFORE creating anything, whether at least one courier of the route collects `cod_amount` from the recipient on delivery. Nothing is created or stored: the answer is computed from a shipment that exists only for the question, leaving from the branch's pickup point to the destination's catalogue codes.\n\nGet the businessId with listBusinessesForUser before calling this tool.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "businessId": {
+          "type": "string",
+          "description": "The business (commerce) id"
+        },
+        "branch_id": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "description": "Branch the parcel would leave from. It must belong to the business and have a pickup point."
+        },
+        "dropoff": {
+          "properties": {
+            "state_code": {
+              "type": "string",
+              "maxLength": 64,
+              "minLength": 1,
+              "description": "Opaque state code from `GET /deliveries/geo/states`; do not construct it."
+            },
+            "city_code": {
+              "type": "string",
+              "maxLength": 64,
+              "minLength": 1,
+              "description": "Opaque city code from `GET /deliveries/geo/states`. It supplies the coordinates of the destination."
+            },
+            "area_code": {
+              "type": "string",
+              "maxLength": 64,
+              "minLength": 1,
+              "description": "Opaque third-level code (e.g. poblado/distrito) from `GET /deliveries/geo/states`, the one a real shipment to this address would carry."
+            },
+            "address": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 300,
+                  "minLength": 5
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional street address. Not needed to answer; accepted so a client can send the same destination block it will ship to."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "state_code",
+            "city_code",
+            "area_code"
+          ],
+          "description": "Where the parcel would be delivered — the catalogue codes only.\n\nNo contact and no coordinates: the question is about the ROUTE, and the\ncoordinates are derived from `city_code` exactly as on a real shipment."
+        },
+        "weight_grams": {
+          "type": "integer",
+          "maximum": 50000,
+          "minimum": 1,
+          "description": "Total weight of the parcel in grams. Also capped by the workspace configuration (422 above it)."
+        },
+        "cod_amount": {
+          "anyOf": [
+            {
+              "type": "number",
+              "maximum": 100000,
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,13}0*$)\\d{0,10}\\.\\d{0,2}0*$)"
+            }
+          ],
+          "description": "Cash the courier would collect from the recipient, in the shipment's currency, as a decimal string with at most two decimals."
+        }
+      },
+      "required": [
+        "businessId",
+        "branch_id",
+        "dropoff",
+        "weight_grams",
+        "cod_amount"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "listMyWebsites",
     "method": "GET",
     "path": "/api/v1/users/websites/mine",

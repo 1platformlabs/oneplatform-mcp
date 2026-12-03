@@ -63,7 +63,7 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
     expect(buildTools(loadSpec(specFile), {tools: [{operationId: 'listAgents', readOnly: true, toolset: 'nomina'}]}, denylist).errors.join()).toMatch(/toolset/);
   });
   it('a POST only passes as read-only when it is on the closed list (vertical-data: queryData)', () => {
-    expect([...READ_ONLY_POSTS]).toEqual(['queryData']);
+    expect([...READ_ONLY_POSTS]).toEqual(['queryData', 'checkDeliveryCodAvailability']);
     const ok = buildTools(loadSpec(specFile), {tools: [{operationId: 'queryData', readOnly: true, toolset: 'data'}]}, denylist);
     expect(ok.errors).toEqual([]);
     expect(ok.tools[0]).toMatchObject({method: 'POST', readOnly: true});
@@ -71,6 +71,14 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
     for (const operationId of ['queryDataBatch', 'createDataDashboard']) {
       expect(buildTools(loadSpec(specFile), {tools: [{operationId, readOnly: true, toolset: 'data'}]}, denylist).errors.join()).toMatch(/readOnly but POST/);
     }
+  });
+  it('the shipping toolset only reads, cash-on-delivery availability included (cod-rango RCM-05)', () => {
+    expect(API_TOOLS.filter((t) => t.toolset === 'shipping').map((t) => [t.name, t.readOnly]).sort()).toEqual([
+      ['checkDeliveryCodAvailability', true], ['getDelivery', true], ['listDeliveries', true], ['listDeliveryGeoStates', true],
+    ]);
+    const cod = API_TOOLS.find((t) => t.name === 'checkDeliveryCodAvailability')!;
+    expect(cod.method).toBe('POST');
+    expect(cod.bodyParams).toEqual(expect.arrayContaining(['branch_id', 'dropoff', 'weight_grams', 'cod_amount']));
   });
   it('the data toolset only reads: catalog, query and dashboards', () => {
     expect(API_TOOLS.filter((t) => t.toolset === 'data').map((t) => [t.name, t.readOnly]).sort()).toEqual([
@@ -106,6 +114,18 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
     expect(deniedBy(denylist, 'getGrowthCatalog', '/api/v1/growth/catalog', 'GET')).toMatch(/path prefix/);
     expect(deniedBy(denylist, 'listPlatformGrowthOrders', '/api/v1/platform/growth/orders', 'GET')).toMatch(/path prefix/);
     expect(API_TOOLS.some((t) => /\/growth(\/|$)/.test(t.path))).toBe(false);
+  });
+  it('plan desde tu web: los paquetes de anuncios y su puente de máquina quedan fuera, lecturas incluidas (MAW-09)', () => {
+    for (const [id, path, method] of [
+      ['getAdsPackageQuote', '/api/v1/ads/packages/quote', 'GET'],
+      ['listAdsPackages', '/api/v1/ads/packages', 'GET'],
+      ['getAdsPackage', '/api/v1/ads/packages/{package_id}', 'GET'],
+      ['createAdsPackage', '/api/v1/ads/packages', 'POST'],
+      ['listActionableAdsPackages', '/api/v1/integrations/ads-packages/orders/actionable', 'GET'],
+      ['deliverAdsPackage', '/api/v1/integrations/ads-packages/orders/{order_id}/deliver', 'POST'],
+    ] as const) expect(deniedBy(denylist, id, path, method), `${method} ${path}`).toMatch(/path prefix/);
+    expect(denylist.pathPrefixes).toContain('/api/v1/integrations/ads-packages');
+    expect(API_TOOLS.some((t) => /^\/api\/v1\/(ads|integrations\/ads-packages)(\/|$)/.test(t.path))).toBe(false);
   });
   it('cupones: ni charge_fee ni cabeceras llegan al modelo', () => {
     for (const t of API_TOOLS.filter((x) => x.toolset === 'coupons')) expect(Object.keys(t.inputSchema.properties)).not.toContain('charge_fee');
