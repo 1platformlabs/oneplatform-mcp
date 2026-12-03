@@ -435,6 +435,17 @@
       "toolset": "agents"
     },
     {
+      "operationId": "getAgent",
+      "readOnly": true,
+      "toolset": "agents"
+    },
+    {
+      "operationId": "updateAgent",
+      "readOnly": false,
+      "note": "Read the agent with getAgent first and send only the fields you mean to change. `persona` is replaced WHOLE by what you send (send display_name, tone, instructions and disabled_tools together, or the omitted ones go back to the defaults); `null` resets it. Changing tools, model_tier, max_iterations, schedule or is_active changes what the agent does and what it costs: only on the user's explicit request.",
+      "toolset": "agents"
+    },
+    {
       "operationId": "listAgentCatalog",
       "readOnly": true,
       "toolset": "agents"
