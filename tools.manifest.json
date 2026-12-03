@@ -93,6 +93,11 @@
       "toolset": "shipping"
     },
     {
+      "operationId": "checkDeliveryCodAvailability",
+      "readOnly": true,
+      "toolset": "shipping"
+    },
+    {
       "operationId": "listMyWebsites",
       "readOnly": true,
       "redact": [
