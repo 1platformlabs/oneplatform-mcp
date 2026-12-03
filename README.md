@@ -1,6 +1,6 @@
-# OnePlatform MCP server
+# One Platform MCP server
 
-Connects a coding agent to the OnePlatform documentation and to the OnePlatform API with your own keys, on
+Connects a coding agent to the One Platform documentation and to the One Platform API with your own keys, on
 **QA by default**.
 
 ## Tools

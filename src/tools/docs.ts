@@ -18,7 +18,7 @@ const PAGE_PATH = /^\/(?:docs|prompts|skills)\/[A-Za-z0-9/_-]+$/;
 export const DOCS_TOOLS = [
   {
     name: 'docs_search',
-    description: 'Searches the OnePlatform developer documentation and returns the most relevant pages with their Markdown URL. The documentation is written in Spanish, so search with Spanish terms. No keys needed.',
+    description: 'Searches the One Platform developer documentation and returns the most relevant pages with their Markdown URL. The documentation is written in Spanish, so search with Spanish terms. No keys needed.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -31,7 +31,7 @@ export const DOCS_TOOLS = [
   },
   {
     name: 'docs_get_page',
-    description: 'Returns a OnePlatform documentation page as Markdown (the documentation is written in Spanish). Accepts the page path (for example /docs/saas/1platform-api/links-de-pago) or its URL. No keys needed.',
+    description: 'Returns a One Platform documentation page as Markdown (the documentation is written in Spanish). Accepts the page path (for example /docs/saas/1platform-api/links-de-pago) or its URL. No keys needed.',
     inputSchema: {
       type: 'object',
       properties: {path: {type: 'string', minLength: 1, maxLength: 300, description: 'Path or URL of the page on developer.1platform.pro.'}},
@@ -41,7 +41,7 @@ export const DOCS_TOOLS = [
   },
   {
     name: 'api_get_operation',
-    description: 'Returns the exact contract of a OnePlatform API operation (method, path, parameters, body, responses and error codes) from its operationId. No keys needed.',
+    description: 'Returns the exact contract of a One Platform API operation (method, path, parameters, body, responses and error codes) from its operationId. No keys needed.',
     inputSchema: {
       type: 'object',
       properties: {operationId: {type: 'string', pattern: '^[A-Za-z][A-Za-z0-9_]{0,99}$'}},
@@ -98,7 +98,7 @@ export class Docs {
     let path = raw.trim();
     if (/^https?:\/\//.test(path)) {
       const url = new URL(path);
-      if (url.origin !== new URL(this.deps.docsBase).origin) throw new DocsError('Only OnePlatform documentation pages can be read.');
+      if (url.origin !== new URL(this.deps.docsBase).origin) throw new DocsError('Only One Platform documentation pages can be read.');
       path = url.pathname;
     }
     path = path.replace(/\.md$/, '').replace(/\/$/, '').split('#')[0] ?? '';
@@ -115,7 +115,7 @@ export class Docs {
         return truncate(JSON.stringify(resolved, null, 2)).text;
       }
     }
-    throw new DocsError(`Operation ${operationId} does not exist in the OnePlatform API OpenAPI.`);
+    throw new DocsError(`Operation ${operationId} does not exist in the One Platform API OpenAPI.`);
   }
 }
 

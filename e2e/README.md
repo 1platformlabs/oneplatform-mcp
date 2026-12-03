@@ -1,6 +1,6 @@
 # Banco local del servidor MCP
 
-Prueba el binario real (`dist/cli.js`) con un cliente MCP real contra una OnePlatform API
+Prueba el binario real (`dist/cli.js`) con un cliente MCP real contra una One Platform API
 levantada en local, sin tocar QA ni producción. No entra al paquete (`files` sólo publica
 `dist/`).
 
