@@ -24,7 +24,7 @@ documentation itself is written in Spanish. With keys, the server adds the API t
 | `domains` | Domains, availability, prices, transfers and email records (read only) |
 | `telemetry` | Projects, errors, latest event, logs, performance and usage; **mark an error** as resolved or ignored |
 | `sales` | Readiness, channels, offers, leads, board and funnel report |
-| `agents` | Agents, catalog, tools, budget, runs and pending actions; **stop** a run; knowledge base sources, usage and sync selection, and **try a search** in it (charged per search) |
+| `agents` | Agents, catalog, tools, budget, runs and pending actions; read one agent and **edit** it (name, persona, instructions); **stop** a run; knowledge base sources, usage and sync selection, and **try a search** in it (charged per search) |
 | `scheduling` | Calendar, visits, free slots, advisors and booking links; **book, move, reassign, complete and cancel** a visit; **get** the booking link of a record or an offer's own link (without revoking the current one) |
 | `social` | Settings, portfolios, connected accounts, posts, calendar, comments, analytics and approvals; **create and edit** a draft, **schedule** (or send for approval), **move** and **cancel** a post |
 | `tasks` | Tasks, subtasks, the available-subtasks inbox and files; **create, edit and assign** tasks, **create** subtasks and **take or complete** a subtask |
