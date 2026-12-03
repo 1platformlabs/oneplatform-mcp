@@ -4128,6 +4128,439 @@ export const API_TOOLS: ApiTool[] = [
     }
   },
   {
+    "name": "getAgent",
+    "method": "GET",
+    "path": "/api/v1/agents/{agent_id}",
+    "readOnly": true,
+    "toolset": "agents",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "agent_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "Get an agent\n\nRetrieve an agent definition by ID.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "agent_id": {
+          "type": "string",
+          "description": "Agent ID"
+        }
+      },
+      "required": [
+        "agent_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "updateAgent",
+    "method": "PUT",
+    "path": "/api/v1/agents/{agent_id}",
+    "readOnly": false,
+    "toolset": "agents",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "agent_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [
+      "name",
+      "description",
+      "system_prompt",
+      "tools",
+      "model_tier",
+      "max_iterations",
+      "schedule",
+      "webhook_url",
+      "is_active",
+      "max_concurrent_runs",
+      "template_slug",
+      "mode",
+      "persona",
+      "visit_reminder",
+      "knowledge_enabled",
+      "knowledge_audience"
+    ],
+    "pathPatterns": {},
+    "description": "Update an agent\n\nUpdate an existing agent definition. All fields are optional.\n\nRead the agent with getAgent first and send only the fields you mean to change. `persona` is replaced WHOLE by what you send (send display_name, tone, instructions and disabled_tools together, or the omitted ones go back to the defaults); `null` resets it. Changing tools, model_tier, max_iterations, schedule or is_active changes what the agent does and what it costs: only on the user's explicit request.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "agent_id": {
+          "type": "string",
+          "description": "Agent ID"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 200
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Human-readable agent name"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 1000
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the agent does"
+        },
+        "system_prompt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 10000
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "System prompt for the LLM"
+        },
+        "tools": {
+          "anyOf": [
+            {
+              "items": {
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "internal",
+                      "external"
+                    ],
+                    "description": "Where a tool is executed."
+                  },
+                  "definition": {
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "description": "Tool name — must be unique within the agent"
+                      },
+                      "description": {
+                        "type": "string",
+                        "description": "Natural-language description of what the tool does"
+                      },
+                      "input_schema": {
+                        "additionalProperties": true,
+                        "type": "object",
+                        "description": "JSON Schema object describing the tool inputs"
+                      }
+                    },
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "description",
+                      "input_schema"
+                    ],
+                    "description": "AI-compatible tool definition schema."
+                  },
+                  "execution_config": {
+                    "anyOf": [
+                      {
+                        "properties": {
+                          "base_url": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Base URL of the external tool endpoint"
+                          },
+                          "encrypted_headers": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Fernet-encrypted JSON string of HTTP headers (API keys, tokens)"
+                          },
+                          "timeout": {
+                            "type": "integer",
+                            "maximum": 30,
+                            "description": "Request timeout in seconds — maximum 30",
+                            "default": 30
+                          }
+                        },
+                        "type": "object",
+                        "description": "Runtime configuration for external tool execution."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Required when type=EXTERNAL; omit for internal tools"
+                  }
+                },
+                "type": "object",
+                "required": [
+                  "type",
+                  "definition"
+                ],
+                "description": "Full configuration for a single agent tool."
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Tools available to the agent"
+        },
+        "model_tier": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "fast",
+                "standard",
+                "advanced"
+              ],
+              "description": "Neutral capacity tier an agent runs on (D-14, D-46, AGT-19 CA-3/CA-4).\n\nReplaces the previous ``AllowedModel`` enum, whose members were COMMERCIAL\nMODEL IDENTIFIERS living in the domain model and — through\n``AgentResponse.model`` — travelling all the way to the client, which the\necosystem's brand rule forbids outright.\n\nThe tier is a level of indirection, not a rename. It resolves to\n``(provider, model identifier, output ceiling)`` in the PROTECTED ``models``\nnamespace of ``PlatformSettings`` (D-52), so repointing a tier at a different\nengine is a configuration edit that touches neither the domain, nor the API\ncontract, nor a single price key — the tariffs are keyed by tier for exactly\nthat reason (AGT-19 CA-8)."
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Neutral capacity tier for this agent"
+        },
+        "max_iterations": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Maximum agentic loop iterations"
+        },
+        "schedule": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Cron expression — null to disable scheduling"
+        },
+        "webhook_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Webhook URL for run result notifications"
+        },
+        "is_active": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whether the agent is active"
+        },
+        "max_concurrent_runs": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "maximum": 3,
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Maximum simultaneous runs"
+        },
+        "template_slug": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Catalog template slug"
+        },
+        "mode": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "task",
+                "conversational"
+              ],
+              "description": "What shape of work an agent does.\n\n``TASK`` is every agent that exists today and is the default, so the field is\ninvisible to them: a document written before this enum existed reads back as\n``task`` and takes exactly the path it took yesterday.\n\n``CONVERSATIONAL`` is the sales vertical's mode. The difference is not\ncosmetic — it changes three things the loop does: the history is seeded from\na persisted thread instead of a single input message, ``finish_task`` is\nneither offered nor honoured (its result is an internal summary and the\nreader here is a prospect on a messaging app), and the last iteration is\nre-bound without tools so the run always ends with something to say."
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Switch the agent between task and conversational work. Omit or null to leave it as it is."
+        },
+        "persona": {
+          "anyOf": [
+            {
+              "properties": {
+                "display_name": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "What the agent calls itself to the prospect. None uses the system default."
+                },
+                "tone": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "How it should sound, in the workspace's own words. None uses the system default."
+                },
+                "instructions": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 20000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Extra instructions appended after the security boundary. None adds nothing. Each workspace has its own limit (4,000 characters unless the platform raised it, never above 20,000); a longer text is refused with 422 `agent_instructions_too_long`."
+                },
+                "disabled_tools": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array",
+                  "maxItems": 40,
+                  "description": "Tool names withheld from the model. Never applied to execution, only to what is offered."
+                }
+              },
+              "additionalProperties": false,
+              "type": "object",
+              "description": "How a conversational agent sounds to the person on the other side.\n\nEvery field is nullable and ``None`` means \"the system default\", which is\nwhat makes VVO-05 CA-6 true without a migration: a workspace that never\nopened this screen gets exactly the prompt, tone and tool palette it would\nhave got with no persona at all.\n\nIt travels through the RUN CONTEXT and is never written into the persisted\nthread. That is the whole reason a change applies to the NEXT message rather\nthan to the next conversation: a persona baked into the history would freeze\nthe tone of every thread on the day it was first spoken."
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Voice and tool palette for a conversational agent. Send null explicitly to clear it back to the system defaults."
+        },
+        "visit_reminder": {
+          "anyOf": [
+            {
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "description": "Whether visits booked through this agent get a reminder.",
+                  "default": false
+                },
+                "lead_hours": {
+                  "type": "integer",
+                  "maximum": 72,
+                  "minimum": 1,
+                  "description": "How many hours before the visit the reminder goes out (1–72).",
+                  "default": 24
+                },
+                "whatsapp_channel_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{24}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "WhatsApp channel of the workspace that sends the reminder to prospects who wrote through Messenger or Instagram. Null uses the workspace's only WhatsApp channel when there is exactly one."
+                }
+              },
+              "additionalProperties": false,
+              "type": "object",
+              "description": "RCA-01 · Whether this conversational agent reminds a booked visit, and when.\n\nLives ON the agent (D-1) because the workspace asked for it per agent: two\nagents of one workspace sell different things and their visits need\ndifferent notice. ``None`` on the agent means \"use the workspace's\ncalendar setting\" — exactly the behaviour before this field existed, so no\nmigration is needed and every agent written before reads back unchanged.\n\nThe Console switch (``calendar.reminder_enabled``) is still the master\n(D-2): this config only decides *when* and *through which number* once the\nplatform has turned reminders on for the workspace."
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Visit reminder of a conversational agent, replaced wholesale. Send null explicitly to go back to the workspace's calendar setting."
+        },
+        "knowledge_enabled": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Let this agent search the workspace knowledge base. Omit or null to leave it as it is."
+        },
+        "knowledge_audience": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "public",
+                "all"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Which knowledge sources the agent may read: `public` or `all` (public and internal). An agent that holds conversations can only use `public` (422 `knowledge_audience_forbidden`)."
+        }
+      },
+      "required": [
+        "agent_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "listAgentCatalog",
     "method": "GET",
     "path": "/api/v1/agents/catalog",
