@@ -99,7 +99,7 @@ export async function callApi(tool: ApiTool, args: Record<string, unknown>, cred
       });
       return {status: response.status, body: await response.text(), truncated: false};
     } catch {
-      return {status: 504, body: JSON.stringify({error: 'The OnePlatform API did not respond in time.'}), truncated: false};
+      return {status: 504, body: JSON.stringify({error: 'The One Platform API did not respond in time.'}), truncated: false};
     }
   };
 
