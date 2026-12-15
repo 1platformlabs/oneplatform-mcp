@@ -5258,7 +5258,7 @@ export const API_TOOLS: ApiTool[] = [
       "customer_id"
     ],
     "pathPatterns": {},
-    "description": "Create a subscription invitation\n\nEmit a single-use invitation that enrols ONE customer into this plan. The URL is always a 1Platform host. One invitation is for one customer — issue another to invite someone else, or to re-invite the same person after one is used.\n\nGet the businessId with listBusinessesForUser before calling this tool.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "description": "Create a subscription invitation\n\nEmit a single-use invitation that enrols ONE customer into this plan. The URL is always a One Platform host. One invitation is for one customer — issue another to invite someone else, or to re-invite the same person after one is used.\n\nGet the businessId with listBusinessesForUser before calling this tool.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
     "inputSchema": {
       "type": "object",
       "properties": {

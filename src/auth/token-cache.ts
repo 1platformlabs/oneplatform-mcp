@@ -123,7 +123,7 @@ export class TokenBroker {
         signal: AbortSignal.timeout(this.options.timeoutMs ?? 15_000),
       });
     } catch {
-      return {result: {ok: false, status: 502, body: JSON.stringify({error: 'Could not reach the OnePlatform API.'})}};
+      return {result: {ok: false, status: 502, body: JSON.stringify({error: 'Could not reach the One Platform API.'})}};
     }
     const body = await response.text();
     if (!response.ok) return {result: {ok: false, status: response.status, body}};
@@ -134,7 +134,7 @@ export class TokenBroker {
       const ttl = typeof parsed.data?.expires_in === 'number' ? parsed.data.expires_in : undefined;
       return {result: {ok: true, token}, ttl};
     } catch {
-      return {result: {ok: false, status: 502, body: JSON.stringify({error: 'The OnePlatform API returned an unreadable token exchange.'})}};
+      return {result: {ok: false, status: 502, body: JSON.stringify({error: 'The One Platform API returned an unreadable token exchange.'})}};
     }
   }
 }
