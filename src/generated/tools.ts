@@ -160,6 +160,76 @@ export const API_TOOLS: ApiTool[] = [
     }
   },
   {
+    "name": "getBillingStatement",
+    "method": "GET",
+    "path": "/api/v1/users/billing/statement",
+    "readOnly": true,
+    "toolset": "account",
+    "omit": [],
+    "redact": [],
+    "pathParams": [],
+    "queryParams": [
+      "month",
+      "since",
+      "from",
+      "to"
+    ],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "Get the Account Statement\n\nYour own money in one period, **by currency and never added across currencies**: income by channel and destination (withdrawable or usage balance) with gross, commission and net, and every collection one by one; credits taken back; platform costs by service family (net of refunds); processing fees paid on top of top-ups; the reconciliation of the withdrawable balance (opening + lines = closing); the payouts of the period and your previous payout; the recorded movements of the usage balance; where your money is today; the collection commission that applies today; and your own stores, each from \n\nYour own money in a period, by currency and never added across currencies. Pass ONE of: month=YYYY-MM, since=last_payout, or from/to (YYYY-MM-DD, up to 366 days). `items` lists every collection and can be long (up to 2000 per currency): prefer month for a busy account. balances_now, rates and stores are of today and are never added to the period's figures.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Month to report, `YYYY-MM`, cut in the workspace's own time zone. Absent (and no other period) ⇒ the current month. A malformed or future month answers 422 `statement_month_invalid`."
+        },
+        "since": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`last_payout`: from the moment your last payout was paid until now (at most the last 366 days). Without any paid payout ⇒ 422 `statement_no_payout`."
+        },
+        "from": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "First local day of a range, `YYYY-MM-DD` (with `to`)."
+        },
+        "to": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Last local day of a range, `YYYY-MM-DD`, included. `from ≤ to ≤ today`, at most 366 days. Mixing `month`, `since` and `from`/`to` ⇒ 422 `statement_period_invalid`."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "listBusinessesForUser",
     "method": "GET",
     "path": "/api/v1/businesses",
