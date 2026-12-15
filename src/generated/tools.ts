@@ -3050,6 +3050,37 @@ export const API_TOOLS: ApiTool[] = [
     }
   },
   {
+    "name": "suggestDomains",
+    "method": "GET",
+    "path": "/api/v1/domains/suggestions",
+    "readOnly": true,
+    "toolset": "domains",
+    "omit": [],
+    "redact": [],
+    "pathParams": [],
+    "queryParams": [
+      "domain"
+    ],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "Suggest domains\n\nCheck a domain and the same name under other endings, with the price of the first year, the yearly renewal and the total for each number of years (`register_totals`). One registrar lookup for all of them.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "domain": {
+          "type": "string",
+          "maxLength": 253,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,62}\\.[A-Za-z]{2,63}(\\.[A-Za-z]{2,63})?$",
+          "description": "Domain to look up, e.g. example.co"
+        }
+      },
+      "required": [
+        "domain"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "getDomainTldPricing",
     "method": "GET",
     "path": "/api/v1/domains/pricing",
