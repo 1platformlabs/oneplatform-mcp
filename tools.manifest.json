@@ -346,6 +346,11 @@
       "toolset": "domains"
     },
     {
+      "operationId": "suggestDomains",
+      "readOnly": true,
+      "toolset": "domains"
+    },
+    {
       "operationId": "getDomainTldPricing",
       "readOnly": true,
       "toolset": "domains"
