@@ -63,7 +63,9 @@
     "createSocialPostFromSiteBlogPost",
     "createSocialPostFromSalesOffer",
     "getSocialBalanceOutlook",
-    "createSalesLeadFromSocialComment"
+    "createSalesLeadFromSocialComment",
+    "downloadBillingStatementCsv",
+    "downloadBillingStatementPdf"
   ],
   "reviewedResponseKeys": {
     "$comment": "Response keys that match the sensitive pattern and were reviewed as NOT secret. Anything else matching must be in the tool's redact[] (T-22).",

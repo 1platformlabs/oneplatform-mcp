@@ -17,6 +17,12 @@
       "toolset": "account"
     },
     {
+      "operationId": "getBillingStatement",
+      "readOnly": true,
+      "toolset": "account",
+      "note": "Your own money in a period, by currency and never added across currencies. Pass ONE of: month=YYYY-MM, since=last_payout, or from/to (YYYY-MM-DD, up to 366 days). `items` lists every collection and can be long (up to 2000 per currency): prefer month for a busy account. balances_now, rates and stores are of today and are never added to the period's figures."
+    },
+    {
       "operationId": "listBusinessesForUser",
       "readOnly": true,
       "toolset": "account"
@@ -336,6 +342,11 @@
     },
     {
       "operationId": "checkDomainAvailability",
+      "readOnly": true,
+      "toolset": "domains"
+    },
+    {
+      "operationId": "suggestDomains",
       "readOnly": true,
       "toolset": "domains"
     },

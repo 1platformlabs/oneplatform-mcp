@@ -160,6 +160,76 @@ export const API_TOOLS: ApiTool[] = [
     }
   },
   {
+    "name": "getBillingStatement",
+    "method": "GET",
+    "path": "/api/v1/users/billing/statement",
+    "readOnly": true,
+    "toolset": "account",
+    "omit": [],
+    "redact": [],
+    "pathParams": [],
+    "queryParams": [
+      "month",
+      "since",
+      "from",
+      "to"
+    ],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "Get the Account Statement\n\nYour own money in one period, **by currency and never added across currencies**: income by channel and destination (withdrawable or usage balance) with gross, commission and net, and every collection one by one; credits taken back; platform costs by service family (net of refunds); processing fees paid on top of top-ups; the reconciliation of the withdrawable balance (opening + lines = closing); the payouts of the period and your previous payout; the recorded movements of the usage balance; where your money is today; the collection commission that applies today; and your own stores, each from \n\nYour own money in a period, by currency and never added across currencies. Pass ONE of: month=YYYY-MM, since=last_payout, or from/to (YYYY-MM-DD, up to 366 days). `items` lists every collection and can be long (up to 2000 per currency): prefer month for a busy account. balances_now, rates and stores are of today and are never added to the period's figures.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Month to report, `YYYY-MM`, cut in the workspace's own time zone. Absent (and no other period) ⇒ the current month. A malformed or future month answers 422 `statement_month_invalid`."
+        },
+        "since": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`last_payout`: from the moment your last payout was paid until now (at most the last 366 days). Without any paid payout ⇒ 422 `statement_no_payout`."
+        },
+        "from": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "First local day of a range, `YYYY-MM-DD` (with `to`)."
+        },
+        "to": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Last local day of a range, `YYYY-MM-DD`, included. `from ≤ to ≤ today`, at most 366 days. Mixing `month`, `since` and `from`/`to` ⇒ 422 `statement_period_invalid`."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "listBusinessesForUser",
     "method": "GET",
     "path": "/api/v1/businesses",
@@ -3050,6 +3120,37 @@ export const API_TOOLS: ApiTool[] = [
     }
   },
   {
+    "name": "suggestDomains",
+    "method": "GET",
+    "path": "/api/v1/domains/suggestions",
+    "readOnly": true,
+    "toolset": "domains",
+    "omit": [],
+    "redact": [],
+    "pathParams": [],
+    "queryParams": [
+      "domain"
+    ],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "Suggest domains\n\nCheck a domain and the same name under other endings, with the price of the first year, the yearly renewal and the total for each number of years (`register_totals`). One registrar lookup for all of them.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "domain": {
+          "type": "string",
+          "maxLength": 253,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,62}\\.[A-Za-z]{2,63}(\\.[A-Za-z]{2,63})?$",
+          "description": "Domain to look up, e.g. example.co"
+        }
+      },
+      "required": [
+        "domain"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "getDomainTldPricing",
     "method": "GET",
     "path": "/api/v1/domains/pricing",
@@ -5258,7 +5359,7 @@ export const API_TOOLS: ApiTool[] = [
       "customer_id"
     ],
     "pathPatterns": {},
-    "description": "Create a subscription invitation\n\nEmit a single-use invitation that enrols ONE customer into this plan. The URL is always a 1Platform host. One invitation is for one customer — issue another to invite someone else, or to re-invite the same person after one is used.\n\nGet the businessId with listBusinessesForUser before calling this tool.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "description": "Create a subscription invitation\n\nEmit a single-use invitation that enrols ONE customer into this plan. The URL is always a One Platform host. One invitation is for one customer — issue another to invite someone else, or to re-invite the same person after one is used.\n\nGet the businessId with listBusinessesForUser before calling this tool.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
     "inputSchema": {
       "type": "object",
       "properties": {
