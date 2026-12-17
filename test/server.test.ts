@@ -268,3 +268,41 @@ describe('T-10 the runtime omit filter on its own', () => {
     expect(prepare(tool, {businessId: 'b', amount: 1, concept: 'c', customer_email: 'tercero@example.com'}).body).toEqual({amount: 1, concept: 'c'});
   });
 });
+
+describe('oneplatform-mcp#45 array query parameters', () => {
+  const DOMAINS = ['uno.com', 'dos.com', 'tres.net', 'cuatro.org', 'cinco.io', 'seis.co', 'siete.dev'];
+
+  it('checkDomainAvailability sends every domain as its own `domain` parameter, end to end', async () => {
+    // Measured in PROD before the fix: 7 domains came back as ONE result,
+    // because `String(array)` sent `?domain=uno.com,dos.com,…`.
+    const api = fakeApi();
+    const {client} = await connect({fetch: api.fetch, credentials: KEYS});
+    const result = await call(client, 'checkDomainAvailability', {domain: DOMAINS});
+    expect(result.isError).toBeFalsy();
+    const check = api.calls.find((c) => c.url.includes('/domains/check?'))!;
+    const url = new URL(check.url);
+    expect(url.searchParams.getAll('domain')).toEqual(DOMAINS);
+    expect(url.search).toContain('domain=uno.com&domain=dos.com');
+    expect(url.search).not.toContain('%2C');
+  });
+
+  it('getDomainTldPricing sends each extension repeated', async () => {
+    const {prepare} = await import('../src/http/api-client.js');
+    const tool = API_TOOLS.find((t) => t.name === 'getDomainTldPricing')!;
+    expect(prepare(tool, {tld: ['com', 'net', 'org', 'io']}).query.getAll('tld')).toEqual(['com', 'net', 'org', 'io']);
+  });
+
+  it('a scalar query value is still sent once, and an empty array sends nothing', async () => {
+    const {prepare} = await import('../src/http/api-client.js');
+    const tool = API_TOOLS.find((t) => t.name === 'getDomainTldPricing')!;
+    expect(prepare(tool, {tld: 'com'}).query.getAll('tld')).toEqual(['com']);
+    expect(prepare(tool, {tld: []}).query.has('tld')).toBe(false);
+  });
+
+  it('a parameter declared explode: false is joined with its style delimiter', async () => {
+    const {prepare} = await import('../src/http/api-client.js');
+    const base = API_TOOLS.find((t) => t.name === 'getDomainTldPricing')!;
+    expect(prepare({...base, queryDelimiters: {tld: ','}}, {tld: ['com', 'net']}).query.toString()).toBe('tld=com%2Cnet');
+    expect(prepare({...base, queryDelimiters: {tld: '|'}}, {tld: ['com', 'net']}).query.getAll('tld')).toEqual(['com|net']);
+  });
+});

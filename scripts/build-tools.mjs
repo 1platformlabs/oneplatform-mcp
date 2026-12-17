@@ -31,6 +31,25 @@ const OUT = new URL('src/generated/tools.ts', ROOT);
 const SENSITIVE = /token|secret|password|api_key|authorization|headers/i;
 const DROP_KEYS = new Set(['example', 'examples', 'title']);
 
+/**
+ * How an array query parameter is serialized (oneplatform-mcp#45). OpenAPI's
+ * default for `in: query` is `style: form` + `explode: true`: the name is
+ * repeated (`?domain=a&domain=b`), and that is what the API reads. Only a
+ * parameter that declares `explode: false` is joined into one value, with the
+ * delimiter of its style. Returns the delimiter, or undefined when the
+ * parameter is exploded (the default) or not an array.
+ */
+const STYLE_DELIMITERS = {form: ',', spaceDelimited: ' ', pipeDelimited: '|'};
+export function queryDelimiter(param) {
+  const schema = param.schema ?? {};
+  const isArray = schema.type === 'array' || [...(schema.anyOf ?? []), ...(schema.oneOf ?? [])].some((s) => s?.type === 'array');
+  if (!isArray) return undefined;
+  const style = param.style ?? 'form';
+  const explode = param.explode ?? style === 'form';
+  if (explode) return undefined;
+  return STYLE_DELIMITERS[style] ?? ',';
+}
+
 export function loadSpec(file = SPEC_FILE) {
   if (!existsSync(file)) throw new Error('openapi/1platform-api.json is missing: run `npm run fetch-openapi`');
   return JSON.parse(readFileSync(file, 'utf8'));
@@ -143,6 +162,7 @@ export function buildTools(spec, manifest, denylist) {
     const pathParams = [];
     const queryParams = [];
     const pathPatterns = {};
+    const queryDelimiters = {};
     const add = (name, schema, isRequired, where) => {
       if (properties[name]) { errors.push(`${entry.operationId}: "${name}" collides between ${where} and another location`); return; }
       if (omit.includes(name)) return;
@@ -159,6 +179,8 @@ export function buildTools(spec, manifest, denylist) {
       } else if (param.in === 'query') {
         queryParams.push(param.name);
         if (param.name === 'limit') schema.default = 20;
+        const delimiter = queryDelimiter(param);
+        if (delimiter !== undefined) queryDelimiters[param.name] = delimiter;
       }
       add(param.name, schema, param.required === true || param.in === 'path', param.in);
     }
@@ -200,6 +222,9 @@ export function buildTools(spec, manifest, denylist) {
       queryParams,
       bodyParams,
       pathPatterns,
+      // Only present when some array query parameter declares explode: false, so
+      // the generated file does not grow a key that is empty on every tool.
+      ...(Object.keys(queryDelimiters).length ? {queryDelimiters} : {}),
       description: [summary, detail, ...notes].filter(Boolean).join('\n\n'),
       inputSchema: {type: 'object', properties, required: [...required], additionalProperties: false},
     });
@@ -222,6 +247,8 @@ export interface ApiTool {
   queryParams: string[];
   bodyParams: string[];
   pathPatterns: Record<string, string>;
+  /** Array query parameters that declare explode: false, with the delimiter that joins their values. Absent = every array is sent repeated (?a=1&a=2). */
+  queryDelimiters?: Record<string, string>;
   description: string;
   inputSchema: {type: 'object'; properties: Record<string, unknown>; required: string[]; additionalProperties: false};
 }
