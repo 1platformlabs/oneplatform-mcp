@@ -12,6 +12,8 @@ export interface ApiTool {
   queryParams: string[];
   bodyParams: string[];
   pathPatterns: Record<string, string>;
+  /** Array query parameters that declare explode: false, with the delimiter that joins their values. Absent = every array is sent repeated (?a=1&a=2). */
+  queryDelimiters?: Record<string, string>;
   description: string;
   inputSchema: {type: 'object'; properties: Record<string, unknown>; required: string[]; additionalProperties: false};
 }
