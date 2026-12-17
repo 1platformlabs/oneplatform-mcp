@@ -2,7 +2,7 @@ import {readFileSync, existsSync} from 'node:fs';
 import {describe, expect, it} from 'vitest';
 
 // @ts-expect-error plain ESM script without types
-import {buildTools, leadParagraph, loadSpec, indexOperations, sensitiveKeys} from '../scripts/build-tools.mjs';
+import {buildTools, leadParagraph, loadSpec, indexOperations, queryDelimiter, sensitiveKeys} from '../scripts/build-tools.mjs';
 import {API_TOOLS} from '../src/generated/tools.js';
 
 const manifest = JSON.parse(readFileSync(new URL('../tools.manifest.json', import.meta.url), 'utf8'));
@@ -189,5 +189,32 @@ describe('oneplatform-mcp#29 a description that announces a list keeps the list'
 
   it('stays within the cap', () => {
     expect(leadParagraph(`Intro:\n\n${'x'.repeat(2000)}`).length).toBe(600);
+  });
+});
+
+describe('oneplatform-mcp#45 how an array query parameter is serialized', () => {
+  const arr = {type: 'array', items: {type: 'string'}};
+  it('the OpenAPI default (form, explode) repeats the name: no delimiter', () => {
+    expect(queryDelimiter({name: 'domain', in: 'query', schema: arr})).toBeUndefined();
+    expect(queryDelimiter({name: 'state', in: 'query', schema: {anyOf: [arr, {type: 'null'}]}})).toBeUndefined();
+    expect(queryDelimiter({name: 'x', in: 'query', style: 'form', explode: true, schema: arr})).toBeUndefined();
+  });
+  it('explode: false joins with the delimiter of its style', () => {
+    expect(queryDelimiter({name: 'x', in: 'query', explode: false, schema: arr})).toBe(',');
+    expect(queryDelimiter({name: 'x', in: 'query', style: 'pipeDelimited', explode: false, schema: arr})).toBe('|');
+    expect(queryDelimiter({name: 'x', in: 'query', style: 'spaceDelimited', schema: arr})).toBe(' ');
+  });
+  it('a scalar is never joined', () => {
+    expect(queryDelimiter({name: 'x', in: 'query', explode: false, schema: {type: 'string'}})).toBeUndefined();
+  });
+  it('the generator records explode: false and only then', () => {
+    const spec = {openapi: '3.1.0', paths: {'/api/v1/x': {get: {operationId: 'listX', parameters: [
+      {name: 'a', in: 'query', schema: arr},
+      {name: 'b', in: 'query', explode: false, schema: arr},
+    ], responses: {}}}}};
+    const none = {operationIds: [], pathPrefixes: [], writePathPrefixes: [], reviewedResponseKeys: []};
+    const {tools: [tool], errors} = buildTools(spec, {tools: [{operationId: 'listX', readOnly: true, toolset: 'tasks'}]}, none);
+    expect(errors).toEqual([]);
+    expect(tool.queryDelimiters).toEqual({b: ','});
   });
 });

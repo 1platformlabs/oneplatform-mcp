@@ -63,7 +63,18 @@ export function prepare(tool: ApiTool, args: Record<string, unknown>): {path: st
   const path = buildPath(tool.path, args, tool.pathPatterns);
   const query = new URLSearchParams();
   for (const name of tool.queryParams) {
-    if (known(name)) query.set(name, String(args[name]));
+    if (!known(name)) continue;
+    const value = args[name];
+    if (!Array.isArray(value)) {
+      query.set(name, String(value));
+      continue;
+    }
+    // An array goes out the way the OpenAPI declares it (oneplatform-mcp#45):
+    // repeated by default (`?domain=a&domain=b`), which is what the API reads;
+    // `String(array)` sent `?domain=a,b` and the API saw ONE domain.
+    const delimiter = tool.queryDelimiters?.[name];
+    if (delimiter !== undefined) query.set(name, value.map(String).join(delimiter));
+    else for (const item of value) query.append(name, String(item));
   }
   if (tool.queryParams.includes('limit') && !query.has('limit')) query.set('limit', String(DEFAULT_LIST_LIMIT));
   let body: Record<string, unknown> | undefined;
