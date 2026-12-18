@@ -882,6 +882,35 @@ export const API_TOOLS: ApiTool[] = [
     }
   },
   {
+    "name": "getInvoicingActivation",
+    "method": "GET",
+    "path": "/api/v1/businesses/{businessId}/invoicing/activation",
+    "readOnly": true,
+    "toolset": "invoicing",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "businessId"
+    ],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "Get electronic-invoicing activation status\n\nReturn the current activation status of a business, deriving readiness from the activation window.\n\nGet the businessId with listBusinessesForUser before calling this tool.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "businessId": {
+          "type": "string",
+          "description": "Business ID"
+        }
+      },
+      "required": [
+        "businessId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "listDeliveries",
     "method": "GET",
     "path": "/api/v1/businesses/{businessId}/deliveries",
