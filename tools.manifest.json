@@ -1059,7 +1059,7 @@
       "operationId": "importWebsiteDirectoryListings",
       "readOnly": false,
       "toolset": "sites",
-      "note": "ALWAYS call it first with dry_run=true (the API's own default is false, which writes): show the person the summary and every rejected row with its reason, and repeat with dry_run=false only after they confirm. Up to 200 rows per call; repeating an import creates nothing twice and never overwrites what the owner edited by hand."
+      "note": "`dry_run` defaults to true: omitting it (or sending true) only previews and writes nothing; writing needs an explicit dry_run=false. ALWAYS preview first: show the person the summary and every rejected row with its reason, and send dry_run=false only after they confirm. Up to 200 rows per call; repeating an import creates nothing twice and never overwrites what the owner edited by hand."
     }
   ]
 }

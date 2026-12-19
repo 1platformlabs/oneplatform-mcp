@@ -10680,7 +10680,7 @@ export const API_TOOLS: ApiTool[] = [
       "rows"
     ],
     "pathPatterns": {},
-    "description": "Import up to 200 listings, or preview what an import would do (owner)\n\nEach row creates a listing, updates the one with the same identity (`source` + `external_id`, or name + city + address when there is none), or is rejected on its own with a `reason`. Repeating an import creates nothing twice and never overwrites a field the owner edited by hand. With `dry_run` nothing is written. Rows that fail do not stop the rest.\n\nALWAYS call it first with dry_run=true (the API's own default is false, which writes): show the person the summary and every rejected row with its reason, and repeat with dry_run=false only after they confirm. Up to 200 rows per call; repeating an import creates nothing twice and never overwrites what the owner edited by hand.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "description": "Import up to 200 listings, or preview what an import would do (owner)\n\nEach row creates a listing, updates the one with the same identity (`source` + `external_id`, or name + city + address when there is none), or is rejected on its own with a `reason`. Repeating an import creates nothing twice and never overwrites a field the owner edited by hand. `dry_run` defaults to `true`: without it nothing is written, and writing needs an explicit `dry_run: false`. Rows that fail do not stop the rest.\n\n`dry_run` defaults to true: omitting it (or sending true) only previews and writes nothing; writing needs an explicit dry_run=false. ALWAYS preview first: show the person the summary and every rejected row with its reason, and send dry_run=false only after they confirm. Up to 200 rows per call; repeating an import creates nothing twice and never overwrites what the owner edited by hand.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -10690,8 +10690,8 @@ export const API_TOOLS: ApiTool[] = [
         },
         "dry_run": {
           "type": "boolean",
-          "description": "Answer what would happen without writing anything.",
-          "default": false
+          "description": "Defaults to `true`: leaving it out only previews. Writing needs an explicit `false` (a real boolean, not a string).",
+          "default": true
         },
         "rows": {
           "items": {

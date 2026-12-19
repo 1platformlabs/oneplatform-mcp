@@ -87,11 +87,13 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
     for (const name of content) expect(siteTools.find((t) => t.name === name)?.readOnly, name).toBe(true);
     expect(siteTools.filter((t) => !t.readOnly).map((t) => t.name)).toEqual(['importWebsiteDirectoryListings']);
   });
-  it('importar fichas: la descripción obliga a probar con dry_run antes de escribir y trae el tope de filas', () => {
+  it('importar fichas: la descripción y el esquema obligan a previsualizar (dry_run=true por defecto) antes de escribir y trae el tope de filas', () => {
     const tool = API_TOOLS.find((t) => t.name === 'importWebsiteDirectoryListings')!;
     expect(tool.method).toBe('POST');
-    expect(tool.description).toMatch(/ALWAYS call it first with dry_run=true/);
-    expect(tool.description).toMatch(/default is false/);
+    expect(tool.description).toMatch(/ALWAYS preview first/);
+    expect(tool.description).toMatch(/defaults to true/);
+    expect(tool.description).toMatch(/explicit dry_run=false/);
+    expect((tool.inputSchema.properties as Record<string, {default?: boolean}>).dry_run.default).toBe(true);
     expect(tool.description).toMatch(/confirm/i);
     expect(tool.bodyParams).toEqual(expect.arrayContaining(['dry_run', 'rows']));
     expect((tool.inputSchema.properties as Record<string, {maxItems?: number}>).rows.maxItems).toBe(200);
