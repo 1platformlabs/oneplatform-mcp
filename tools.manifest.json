@@ -1002,6 +1002,64 @@
       "operationId": "listDataDashboards",
       "readOnly": true,
       "toolset": "data"
+    },
+    {
+      "operationId": "getWebsiteModules",
+      "readOnly": true,
+      "toolset": "sites",
+      "note": "Reads what a content site has switched on: ads (only the owner's publisher id), directory configuration, featured store products and what the platform offers now (`available`). `null` = never configured."
+    },
+    {
+      "operationId": "listWebsiteReferrals",
+      "readOnly": true,
+      "toolset": "sites"
+    },
+    {
+      "operationId": "getWebsiteReferralStats",
+      "readOnly": true,
+      "toolset": "sites",
+      "note": "Clicks are approximate (known robots, previews and prefetches are not counted): do not use them to settle commissions."
+    },
+    {
+      "operationId": "listWebsitePages",
+      "readOnly": true,
+      "toolset": "sites"
+    },
+    {
+      "operationId": "getWebsiteTheme",
+      "readOnly": true,
+      "toolset": "sites"
+    },
+    {
+      "operationId": "getWebsiteContentReadiness",
+      "readOnly": true,
+      "toolset": "sites",
+      "note": "Read-only: it lists the six conditions for articles to publish by themselves and who can meet each one. It installs nothing and spends nothing."
+    },
+    {
+      "operationId": "listWebsiteDirectoryListings",
+      "readOnly": true,
+      "toolset": "sites"
+    },
+    {
+      "operationId": "getWebsiteListing",
+      "readOnly": true,
+      "toolset": "sites"
+    },
+    {
+      "operationId": "listWebsiteDirectoryReports",
+      "readOnly": true,
+      "toolset": "sites",
+      "redact": [
+        "email"
+      ],
+      "note": "The reporter's e-mail is removed from the answer."
+    },
+    {
+      "operationId": "importWebsiteDirectoryListings",
+      "readOnly": false,
+      "toolset": "sites",
+      "note": "ALWAYS call it first with dry_run=true (the API's own default is false, which writes): show the person the summary and every rejected row with its reason, and repeat with dry_run=false only after they confirm. Up to 200 rows per call; repeating an import creates nothing twice and never overwrites what the owner edited by hand."
     }
   ]
 }

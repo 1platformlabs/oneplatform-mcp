@@ -18,7 +18,7 @@ documentation itself is written in Spanish. With keys, the server adds the API t
 | `terminal` | Card terminal requests, their status and the detail of a terminal payment; **create, correct and withdraw** a request (submission and documents stay in the dashboard) |
 | `invoicing` | Electronic invoices (read only: the MCP does not issue or void) |
 | `shipping` | Shipments and the courier catalogue of states and cities (read only: the MCP does not dispatch) |
-| `sites` | Sites, articles, generation jobs, categories and search performance |
+| `sites` | Sites, articles, generation jobs, categories and search performance; content sites: modules, referral links and clicks, standard pages, theme, publishing conditions, directory listings and reports (read), and **import directory listings** (always rehearse with `dry_run` first) |
 | `analytics` | Analytics status, property, streams, dimensions, key events, tag and metrics; ad status, accounts, revenue, alerts and policy issues; heatmap sites, maps and snapshots (read only) |
 | `email` | Transactional email senders, templates, quota and messages; business email conversations, per-address mailbox (`address_id`, `folder`) and per-folder counts |
 | `domains` | Domains, availability, prices, transfers and email records (read only) |
@@ -52,7 +52,7 @@ stay outside; a store's coupons can be read but are edited only in the dashboard
 charged and deleting does not refund it) and changing which FAQs and sites stay in sync also stay outside. In `social` the tools work on the
 person's own portfolio: the MCP does not forward the header to act on someone else's portfolio. Making a draft from a studio piece, a site blog post or a sales offer stays in the dashboard (those drafts are
 recorded as made there; an agent writes its own draft with `createSocialPost`), and so do the balance forecast and
-turning a comment into a sales lead. The exact list is in
+turning a comment into a sales lead. In content sites, switching modules on or off, writing referral links, pages, themes and single listings, settling reports, and the public `/sites/{slug}` reads stay outside. The exact list is in
 [`tools.manifest.json`](tools.manifest.json) and what can never be exposed, in [`denylist.json`](denylist.json):
 administration, credentials, webhooks, charges, tax issuance and money movements. Payouts and domains are read only.
 
