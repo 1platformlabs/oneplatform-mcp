@@ -104,7 +104,7 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
   it('sitios de contenido: ninguna escritura del dueño sobre el sitio público ni las lecturas anónimas se exponen (denylist)', () => {
     const out = ['patchWebsiteModules', 'createWebsiteReferral', 'updateWebsiteReferral', 'deleteWebsiteReferral', 'putWebsitePage', 'putWebsiteTheme',
       'saveSiteTheme', 'updateSiteTheme', 'deleteSiteTheme', 'createWebsiteDirectoryListing', 'replaceWebsiteDirectoryListing',
-      'deleteWebsiteDirectoryListing', 'updateWebsiteDirectoryReport', 'listWebsiteStoreProducts', 'listSiteThemes'];
+      'deleteWebsiteDirectoryListing', 'updateWebsiteDirectoryReport', 'updateWebsiteListingStatus', 'listWebsiteStoreProducts', 'listSiteThemes'];
     for (const name of out) {
       expect(denylist.operationIds, name).toContain(name);
       expect(API_TOOLS.some((t) => t.name === name), name).toBe(false);

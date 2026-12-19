@@ -10697,231 +10697,63 @@ export const API_TOOLS: ApiTool[] = [
           "items": {
             "properties": {
               "external_id": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "maxLength": 100
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "The source's own id; with `source` it identifies the listing."
+                "description": "Text, 100 characters at most. The source's own id; with `source` it identifies the listing."
               },
               "name": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "maxLength": 160
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "Required. Name of the business."
+                "description": "Required text, 160 characters at most."
               },
               "state": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "maxLength": 80
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "Required. State name."
+                "description": "Required text, 80 characters at most: the state's name."
               },
               "city": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "maxLength": 80
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "Required. City name."
+                "description": "Required text, 80 characters at most: the city's name."
               },
               "category": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "maxLength": 250
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "Category ids separated by `|`."
+                "description": "Category ids separated by `|`, 250 characters at most."
               },
               "address": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "maxLength": 300
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "Street address."
+                "description": "Text, 300 characters at most."
               },
               "lat": {
-                "anyOf": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "Latitude."
+                "description": "Latitude, a number (`20.5` or `\"20,5\"`); needs `lng`."
               },
               "lng": {
-                "anyOf": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "Longitude."
+                "description": "Longitude, a number; needs `lat`."
               },
               "phone": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "maxLength": 40
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "Main phone, with `+` and country code."
+                "description": "Main phone with `+` and country code, 40 characters at most."
               },
               "phone2": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "maxLength": 40
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
                 "description": "Second phone."
               },
               "whatsapp": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "maxLength": 40
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
                 "description": "WhatsApp number."
               },
               "website": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "maxLength": 300
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "Website, `https://` only."
+                "description": "`https://` address, 300 characters at most."
               },
               "hours": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "maxLength": 300
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "`mon-fri 09:00-18:00; sat 09:00-13:00; sun 24h`."
+                "description": "`mon-fri 09:00-18:00; sat 09:00-13:00; sun 24h`, 300 characters at most."
               },
               "description": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "maxLength": 2000
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "Plain text."
+                "description": "Plain text, 2,000 characters at most."
               },
               "source": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "maxLength": 40
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
                 "description": "Required. Id of one of the directory's sources."
               },
               "checked_at": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "maxLength": 10
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
                 "description": "Required. Day the values were checked, `YYYY-MM-DD`."
               },
               "status": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "maxLength": 10
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
                 "description": "`draft` or `published`; `published` when absent."
               },
               "attributes": {
-                "additionalProperties": {
-                  "anyOf": [
-                    {
-                      "type": "boolean"
-                    },
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "items": {
-                        "type": "string"
-                      },
-                      "type": "array"
-                    }
-                  ]
-                },
-                "type": "object",
-                "description": "Values of the custom fields, by field key."
+                "description": "Object with the values of the custom fields, by field key."
               }
             },
-            "additionalProperties": false,
+            "additionalProperties": true,
             "type": "object",
-            "description": "One line of a file. A row with a problem is rejected on its own, with its reason."
+            "description": "One line of a file. Lax on purpose: a value of the wrong type or too long rejects THAT row\nwith its `reason`, never the whole batch. A column that is not listed is refused too, per row."
           },
           "type": "array",
           "maxItems": 200,
