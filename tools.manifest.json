@@ -89,6 +89,11 @@
       "toolset": "invoicing"
     },
     {
+      "operationId": "getInvoicingActivation",
+      "readOnly": true,
+      "toolset": "invoicing"
+    },
+    {
       "operationId": "listDeliveries",
       "readOnly": true,
       "toolset": "shipping"
