@@ -4,7 +4,8 @@ import {StreamableHTTPServerTransport} from '@modelcontextprotocol/sdk/server/st
 
 import {digest} from '../auth/hash.js';
 import {TokenBroker} from '../auth/token-cache.js';
-import {credentialsFrom, type Env, API_BASES} from '../config.js';
+import {API_TOOLS} from '../generated/tools.js';
+import {credentialsFrom, type Credentials, type Env, API_BASES} from '../config.js';
 import {bucketKey, buildHops, formatIp, parseIp, resolveClientIp, type Hops} from '../http/client-address.js';
 import {WindowLimiter} from '../http/limits.js';
 import {createServer} from '../server.js';
@@ -22,6 +23,9 @@ import {parseToolsets, UnknownToolset} from '../toolsets.js';
  *   are never logged.
  * - Limits run before anything is exchanged: 30/min per client IP, 120/min per
  *   key pair, a 256 KiB body. Over the limit answers 429 with a JSON-RPC error.
+ * - A body over 256 KiB is read only for a tool that takes files (base64),
+ *   when it declares its length, its keys exchange for a user token (nobody
+ *   anonymous makes the server buffer megabytes) and fewer than two are in flight.
  * - The client IP is resolved behind Cloudflare and the front door with the
  *   port of the Core's resolver (`client-address.ts`, D-12): our hops are the
  *   private ranges plus MCP_TRUSTED_PROXY_CIDRS, and exactly one Cloudflare
@@ -35,6 +39,10 @@ import {parseToolsets, UnknownToolset} from '../toolsets.js';
  *   environment, never from a request.
  */
 export const MAX_BODY_BYTES = 256 * 1024;
+/** Base64 of the largest upload a tool accepts (10 MB, oneplatform-mcp#27) plus the usual room. */
+export const MAX_UPLOAD_BODY_BYTES = Math.ceil((10 * 1024 * 1024 * 4) / 3) + MAX_BODY_BYTES;
+/** Large bodies read at once: the container has 256 MB. */
+export const MAX_CONCURRENT_UPLOADS = 2;
 
 export interface HttpOptions {
   env: Env;
@@ -57,12 +65,20 @@ function rpcError(res: ServerResponse, status: number, code: number, message: st
   res.end(JSON.stringify({jsonrpc: '2.0', error: {code, message}, id: null}));
 }
 
-async function readBody(req: IncomingMessage): Promise<string | undefined> {
+const UPLOAD_TOOLS = new Set(API_TOOLS.filter((tool) => tool.files).map((tool) => tool.name));
+
+/** Only one tool call of a tool that takes files may be larger than the usual limit. */
+function isUploadCall(body: unknown): boolean {
+  const message = body as {method?: unknown; params?: {name?: unknown}} | null;
+  return message?.method === 'tools/call' && UPLOAD_TOOLS.has(String(message.params?.name));
+}
+
+async function readBody(req: IncomingMessage, limit: number): Promise<string | undefined> {
   let size = 0;
   const chunks: Buffer[] = [];
   for await (const chunk of req) {
     size += (chunk as Buffer).length;
-    if (size > MAX_BODY_BYTES) return undefined;
+    if (size > limit) return undefined;
     chunks.push(chunk as Buffer);
   }
   return Buffer.concat(chunks).toString('utf8');
@@ -103,6 +119,20 @@ export function createHttpHandler(options: HttpOptions) {
     return parsed ? bucketKey(parsed) : ip;
   };
 
+  let uploading = 0;
+
+  /** The size this request may have; a large one takes a slot until the response closes. */
+  async function bodyLimit(req: IncomingMessage, res: ServerResponse, credentials: Credentials | undefined, client: string): Promise<number> {
+    if (!(Number(header(req, 'content-length')) > MAX_BODY_BYTES) || !credentials) return MAX_BODY_BYTES;
+    const user = await store.run(client, () => broker.userToken(credentials.appKey, credentials.userKey));
+    if (!user.ok || uploading >= MAX_CONCURRENT_UPLOADS) return MAX_BODY_BYTES;
+    uploading += 1;
+    res.once('close', () => {
+      uploading -= 1;
+    });
+    return MAX_UPLOAD_BODY_BYTES;
+  }
+
   return async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const url = new URL(req.url ?? '/', 'http://mcp.local');
     if (url.pathname === '/healthz' && req.method === 'GET') {
@@ -126,7 +156,8 @@ export function createHttpHandler(options: HttpOptions) {
       if (error instanceof UnknownToolset) return rpcError(res, 400, -32602, error.message);
       throw error;
     }
-    const raw = await readBody(req);
+    const forwarded = client === 'unknown' ? '' : client;
+    const raw = await readBody(req, await bodyLimit(req, res, credentials, forwarded));
     if (raw === undefined) return rpcError(res, 413, -32600, 'Request body too large');
     let body: unknown;
     try {
@@ -134,6 +165,7 @@ export function createHttpHandler(options: HttpOptions) {
     } catch {
       return rpcError(res, 400, -32700, 'Parse error');
     }
+    if (Buffer.byteLength(raw) > MAX_BODY_BYTES && !isUploadCall(body)) return rpcError(res, 413, -32600, 'Request body too large');
     const server = createServer({credentials, apiBase, fetch: upstream, broker, docs: options.docs, log: options.log, toolsets});
     const transport = new StreamableHTTPServerTransport({sessionIdGenerator: undefined, enableJsonResponse: true});
     res.on('close', () => {
@@ -141,6 +173,6 @@ export function createHttpHandler(options: HttpOptions) {
       void server.close();
     });
     await server.connect(transport);
-    await store.run(client === 'unknown' ? '' : client, () => transport.handleRequest(req, res, body));
+    await store.run(forwarded, () => transport.handleRequest(req, res, body));
   };
 }

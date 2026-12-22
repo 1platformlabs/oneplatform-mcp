@@ -14,6 +14,10 @@ export interface ApiTool {
   pathPatterns: Record<string, string>;
   /** Array query parameters that declare explode: false, with the delimiter that joins their values. Absent = every array is sent repeated (?a=1&a=2). */
   queryDelimiters?: Record<string, string>;
+  /** Multipart tool: the fields that travel as files (base64 in the arguments), with their bounds. */
+  files?: Record<string, {maxItems: number; maxTotalBytes: number}>;
+  /** The server generates an Idempotency-Key for each call; the model never passes one. */
+  idempotencyKey?: boolean;
   description: string;
   inputSchema: {type: 'object'; properties: Record<string, unknown>; required: string[]; additionalProperties: false};
 }
@@ -8707,6 +8711,114 @@ export const API_TOOLS: ApiTool[] = [
       "type": "object",
       "properties": {},
       "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "createStudioOrder",
+    "method": "POST",
+    "path": "/api/v1/studio/orders",
+    "readOnly": false,
+    "toolset": "studio",
+    "omit": [],
+    "redact": [],
+    "pathParams": [],
+    "queryParams": [],
+    "bodyParams": [
+      "template_id",
+      "prompt",
+      "options",
+      "expected_amount",
+      "recreation_of",
+      "photos",
+      "presenter_id"
+    ],
+    "pathPatterns": {},
+    "files": {
+      "photos": {
+        "maxItems": 5,
+        "maxTotalBytes": 10485760
+      }
+    },
+    "idempotencyKey": true,
+    "description": "Order a piece from a template\n\nMultipart: `template_id`, `prompt`, `options` (JSON), `expected_amount` (the price you were shown), optional `recreation_of`, optional `presenter_id` (one of YOUR approved presenters, when the template takes one) and 1-5 `photos` (JPEG/PNG/WebP, ≤10 MB each, checked by their bytes). Nothing is charged now: the price is sealed and charged when the piece is delivered. Send an `Idempotency-Key` header (16-64 printable characters) to retry safely: the same key and content return the same order.\n\nOrders a studio piece. Confirm the price with the person first: send as expected_amount the price listStudioTemplates shows for that template (in the balance currency, fee included). Nothing is charged when ordering: that sealed price is charged from the balance when the piece is delivered. Photos travel as base64 text (JPEG, PNG or WebP, 1 to 5, 10 MB in total), never as a URL. If the call times out, check listStudioOrders before ordering again.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "template_id": {
+          "type": "string",
+          "maxLength": 24,
+          "description": "Template id"
+        },
+        "prompt": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "What you want (≤2000)",
+          "default": ""
+        },
+        "options": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 500
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "JSON options: duration, aspect"
+        },
+        "expected_amount": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 32
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Price you were shown"
+        },
+        "recreation_of": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 24
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Order to recreate"
+        },
+        "photos": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": {
+            "type": "string",
+            "contentEncoding": "base64"
+          },
+          "description": "1-5 product photos. Each one is the file content as base64 text (JPEG, PNG or WebP), never a URL or a path; 10 MB in total."
+        },
+        "presenter_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 24
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Your approved presenter"
+        }
+      },
+      "required": [
+        "template_id",
+        "expected_amount"
+      ],
       "additionalProperties": false
     }
   },

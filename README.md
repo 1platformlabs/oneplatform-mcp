@@ -28,7 +28,7 @@ documentation itself is written in Spanish. With keys, the server adds the API t
 | `scheduling` | Calendar, visits, free slots, advisors and booking links; **book, move, reassign, complete and cancel** a visit; **get** the booking link of a record or an offer's own link (without revoking the current one) |
 | `social` | Settings, portfolios, connected accounts, posts, calendar, comments, analytics and approvals; **create and edit** a draft, **schedule** (or send for approval), **move** and **cancel** a post |
 | `tasks` | Tasks, subtasks, the available-subtasks inbox and files; **create, edit and assign** tasks, **create** subtasks and **take or complete** a subtask |
-| `studio` | Creative studio template catalog, orders, delivered pieces and their links, debts and presenters (read only) |
+| `studio` | Creative studio template catalog, orders, delivered pieces and their links, debts and presenters; **order** a piece (charged when it is delivered; photos as base64, never a URL) |
 | `prospecting` | Goals, readiness, funnel, metrics and prospect list **without contact data**; **add** and **import** prospects (the MCP never approves or sends messages) |
 | `coupons` | Coupons of the workspace and its stores: list, view and export a batch as CSV; **create** a workspace coupon and **edit** it (pause, reactivate or archive) |
 | `data` | Data catalog, queries over your own copies (merchants, charges, transactions, funnel, invoices, your stores' sales) and the list of dashboards (read-only: the MCP creates no dashboards and no deliveries) |
@@ -44,7 +44,7 @@ moving or cancelling a visit sends the scheduling notices to the person and the 
 queues it to go out on the network on the chosen date, when it is charged (cancelling it before costs nothing), and
 a knowledge base search (`searchKnowledge`) charges one search from the balance on every call, also when nothing is
 found (US$0.02 at the time of writing; the tool description states it).
-Publishing right away, approving, replying to comments, ordering studio pieces and paying stay outside the MCP. In
+Publishing right away, approving, replying to comments and paying stay outside the MCP. Ordering a studio piece (`createStudioOrder`) charges nothing on the spot: the price the person confirmed (`expected_amount`) is sealed and charged when the piece is delivered; its 1 to 5 photos travel as base64 text (JPEG, PNG or WebP, 10 MB in total) and the server never downloads a URL. A model can only write small images as arguments: large ones need a client that fills the argument from the file. In
 `prospecting`, approving, sending, marking as sent, changing the mode, handing over to sales, excluding companies
 and reading contact data also stay outside: drafts are reviewed by a person in the dashboard. In `coupons`, balance
 redemption, the stores' redemption protocol, batch issuance and creating a store coupon (which may charge its fee)
@@ -81,7 +81,8 @@ Per-client setup: https://developer.1platform.pro/docs/saas/1platform-api/integr
 
 `node dist/cli.js --http` serves stateless Streamable HTTP on `POST /mcp` and `GET /healthz`. Keys arrive in
 `X-OnePlatform-App-Key` and `X-OnePlatform-User-Key` on every request; the environment is set by `ONEPLATFORM_ENV` at
-startup. Limits: 30 requests per minute per IP, 120 per key pair and 256 KiB per body.
+startup. Limits: 30 requests per minute per IP, 120 per key pair and 256 KiB per body (a tool call that takes files may
+reach about 13.6 MiB, with valid keys, a declared `Content-Length` and at most two at once).
 
 | URL | API |
 |---|---|

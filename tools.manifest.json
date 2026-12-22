@@ -1,5 +1,5 @@
 {
-  "$comment": "Allowlist of API tools (épica infraestructura-para-agentes-ia, D-9). Nothing outside this list reaches the API. readOnly=false tools are marked destructive: the client asks before running them. omit[] fields are removed from the schema AND dropped if the model sends them anyway. redact[] keys are removed from the response. note is appended to the tool description (used to state the price of a tool that charges per call, which the OpenAPI does not carry). toolset groups tools by product vertical: ONEPLATFORM_TOOLSETS (local) or X-OnePlatform-Toolsets (hosted) narrow the list; docs tools are always listed.",
+  "$comment": "Allowlist of API tools (épica infraestructura-para-agentes-ia, D-9). Nothing outside this list reaches the API. readOnly=false tools are marked destructive: the client asks before running them. omit[] fields are removed from the schema AND dropped if the model sends them anyway. redact[] keys are removed from the response. note is appended to the tool description (used to state the price of a tool that charges per call, which the OpenAPI does not carry). require[] makes required a body field the API leaves optional. files{} names the file fields of a multipart operation (base64 in the arguments, never a URL, decoded size bounded by maxTotalBytes); idempotencyKey makes the server send a fresh Idempotency-Key per call. toolset groups tools by product vertical: ONEPLATFORM_TOOLSETS (local) or X-OnePlatform-Toolsets (hosted) narrow the list; docs tools are always listed.",
   "tools": [
     {
       "operationId": "getUserProfile",
@@ -897,6 +897,22 @@
       "operationId": "listStudioPresenters",
       "readOnly": true,
       "toolset": "studio"
+    },
+    {
+      "operationId": "createStudioOrder",
+      "readOnly": false,
+      "toolset": "studio",
+      "require": [
+        "expected_amount"
+      ],
+      "files": {
+        "photos": {
+          "maxItems": 5,
+          "maxTotalBytes": 10485760
+        }
+      },
+      "idempotencyKey": true,
+      "note": "Orders a studio piece. Confirm the price with the person first: send as expected_amount the price listStudioTemplates shows for that template (in the balance currency, fee included). Nothing is charged when ordering: that sealed price is charged from the balance when the piece is delivered. Photos travel as base64 text (JPEG, PNG or WebP, 1 to 5, 10 MB in total), never as a URL. If the call times out, check listStudioOrders before ordering again."
     },
     {
       "operationId": "listProspectingGoals",

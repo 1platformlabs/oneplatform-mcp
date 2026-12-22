@@ -4,7 +4,7 @@ import {CallToolRequestSchema, ListToolsRequestSchema, type CallToolResult} from
 import type {TokenBroker} from './auth/token-cache.js';
 import type {Credentials} from './config.js';
 import {API_TOOLS, type ApiTool} from './generated/tools.js';
-import {callApi, MissingCredentials, PathRejected} from './http/api-client.js';
+import {callApi, MissingCredentials, PathRejected, UploadRejected} from './http/api-client.js';
 import {Docs, DocsError, DOCS_TOOLS} from './tools/docs.js';
 
 /**
@@ -65,7 +65,8 @@ export async function handleCall(name: string, args: Record<string, unknown>, de
     const notice = result.truncated ? '\n\n[Response truncated to 100 KiB. Ask for fewer results with limit or filters.]' : '';
     return text(`${header}\n\n${result.body}${notice}`, result.status >= 400);
   } catch (error) {
-    if (error instanceof MissingCredentials || error instanceof PathRejected || error instanceof DocsError) return text(error.message, true);
+    const expected = [MissingCredentials, PathRejected, UploadRejected, DocsError].find((kind) => error instanceof kind);
+    if (expected) return text((error as Error).message, true);
     throw error;
   }
 }
