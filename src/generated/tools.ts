@@ -9817,7 +9817,7 @@ export const API_TOOLS: ApiTool[] = [
       "status"
     ],
     "pathPatterns": {},
-    "description": "Edit one of my coupons\n\nAbsent fields are untouched. Whether it is single-use, and whether it has a cap, never change; an existing cap of 2 or more may only go up; archived is final.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "description": "Edit one of my coupons\n\nAbsent fields are untouched. Whether it is single-use, and whether it has a cap, never change; an existing cap of 2 or more may only go up. An archived coupon is final: any change answers 422 with reason `archived_final`.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -10305,6 +10305,495 @@ export const API_TOOLS: ApiTool[] = [
       "type": "object",
       "properties": {},
       "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "getWebsiteModules",
+    "method": "GET",
+    "path": "/api/v1/users/websites/{website_id}/modules",
+    "readOnly": true,
+    "toolset": "sites",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "website_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "Read what a content site has switched on (owner)\n\nAds, card shape and home sections, directory and featured store products. `null` = never configured. `available` says what the platform offers right now.\n\nReads what a content site has switched on: ads (only the owner's publisher id), directory configuration, featured store products and what the platform offers now (`available`). `null` = never configured.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "website_id": {
+          "type": "string",
+          "description": "Website ID (the site's row in your websites)."
+        }
+      },
+      "required": [
+        "website_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "listWebsiteReferrals",
+    "method": "GET",
+    "path": "/api/v1/users/websites/{website_id}/referrals",
+    "readOnly": true,
+    "toolset": "sites",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "website_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "List the referral links of a site (owner)\n\nEvery referral link of the site, paused ones included (at most 100).\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "website_id": {
+          "type": "string",
+          "description": "Website ID (the site's row in your websites)."
+        }
+      },
+      "required": [
+        "website_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "getWebsiteReferralStats",
+    "method": "GET",
+    "path": "/api/v1/users/websites/{website_id}/referrals/stats",
+    "readOnly": true,
+    "toolset": "sites",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "website_id"
+    ],
+    "queryParams": [
+      "days"
+    ],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "Read the clicks of the referral links of a site (owner)\n\nClicks per day and link. They are approximate: known robots, previews and prefetches are left out, and a click is never delayed or lost to count it.\n\nClicks are approximate (known robots, previews and prefetches are not counted): do not use them to settle commissions.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "website_id": {
+          "type": "string",
+          "description": "Website ID (the site's row in your websites)."
+        },
+        "days": {
+          "type": "integer",
+          "maximum": 90,
+          "minimum": 1,
+          "description": "Length of the period, today included.",
+          "default": 30
+        }
+      },
+      "required": [
+        "website_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "listWebsitePages",
+    "method": "GET",
+    "path": "/api/v1/users/websites/{website_id}/pages",
+    "readOnly": true,
+    "toolset": "sites",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "website_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "Read the privacy, about and contact pages of a site (owner)\n\nThe three pages in every language of the site. One never saved comes with a suggested text and `stored: false`.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "website_id": {
+          "type": "string",
+          "description": "Website ID (the site's row in your websites)."
+        }
+      },
+      "required": [
+        "website_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "getWebsiteTheme",
+    "method": "GET",
+    "path": "/api/v1/users/websites/{website_id}/theme",
+    "readOnly": true,
+    "toolset": "sites",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "website_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "Read the theme of a content site (owner)\n\nColours, typefaces, card shape and the order of the home sections, as the site uses them now.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "website_id": {
+          "type": "string",
+          "description": "Website ID (the site's row in your websites)."
+        }
+      },
+      "required": [
+        "website_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "getWebsiteContentReadiness",
+    "method": "GET",
+    "path": "/api/v1/users/websites/{website_id}/content-readiness",
+    "readOnly": true,
+    "toolset": "sites",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "website_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "Read what a content site still needs to publish articles by itself (owner)\n\nSix conditions, always all and in the same order, each with who can meet it. Nothing is changed: installing the agent, its budget and its sites spend your balance, so you confirm them yourself.\n\nRead-only: it lists the six conditions for articles to publish by themselves and who can meet each one. It installs nothing and spends nothing.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "website_id": {
+          "type": "string",
+          "description": "Website ID (the site's row in your websites)."
+        }
+      },
+      "required": [
+        "website_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "listWebsiteDirectoryListings",
+    "method": "GET",
+    "path": "/api/v1/users/websites/{website_id}/directory/listings",
+    "readOnly": true,
+    "toolset": "sites",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "website_id"
+    ],
+    "queryParams": [
+      "page",
+      "page_size",
+      "status",
+      "quality",
+      "category",
+      "q"
+    ],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "List the listings of a site's directory (owner)\n\nPaginated, at most 100 per page. `q` searches the start of the words of the name, city and categories, ignoring accents (3 letters at least per word). `counts` always describes the whole directory.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "website_id": {
+          "type": "string",
+          "description": "Website ID (the site's row in your websites)."
+        },
+        "page": {
+          "type": "integer",
+          "maximum": 1000,
+          "minimum": 1,
+          "description": "Page number, from 1.",
+          "default": 1
+        },
+        "page_size": {
+          "type": "integer",
+          "maximum": 100,
+          "minimum": 1,
+          "description": "Listings per page.",
+          "default": 50
+        },
+        "status": {
+          "anyOf": [
+            {
+              "enum": [
+                "draft",
+                "published",
+                "hidden"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Only this status."
+        },
+        "quality": {
+          "anyOf": [
+            {
+              "enum": [
+                "complete",
+                "partial",
+                "basic"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Only this level."
+        },
+        "category": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Only this category id."
+        },
+        "q": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 80
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Words to look for."
+        }
+      },
+      "required": [
+        "website_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "getWebsiteListing",
+    "method": "GET",
+    "path": "/api/v1/users/websites/{website_id}/directory/listings/{listing_id}",
+    "readOnly": true,
+    "toolset": "sites",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "website_id",
+      "listing_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "Read one listing of a site's directory (owner)\n\nThe whole listing, with its level and what it lacks to be complete. Used to open the listing a report is about.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "website_id": {
+          "type": "string",
+          "description": "Website ID (the site's row in your websites)."
+        },
+        "listing_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Listing id."
+        }
+      },
+      "required": [
+        "website_id",
+        "listing_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "listWebsiteDirectoryReports",
+    "method": "GET",
+    "path": "/api/v1/users/websites/{website_id}/directory/reports",
+    "readOnly": true,
+    "toolset": "sites",
+    "omit": [],
+    "redact": [
+      "email"
+    ],
+    "pathParams": [
+      "website_id"
+    ],
+    "queryParams": [
+      "status",
+      "page"
+    ],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "List what readers reported about the listings (owner)\n\nA reader says a value is wrong, or claims the business. Newest first, 25 per page; `pending` is how many wait for an answer. The reader's e-mail is only shown here and is deleted 180 days after the report is settled, or a year after it was sent if nobody answered.\n\nThe reporter's e-mail is removed from the answer.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "website_id": {
+          "type": "string",
+          "description": "Website ID (the site's row in your websites)."
+        },
+        "status": {
+          "anyOf": [
+            {
+              "enum": [
+                "pending",
+                "resolved",
+                "dismissed"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Only this status; absent = all."
+        },
+        "page": {
+          "type": "integer",
+          "maximum": 1000,
+          "minimum": 1,
+          "description": "Page number, from 1.",
+          "default": 1
+        }
+      },
+      "required": [
+        "website_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "importWebsiteDirectoryListings",
+    "method": "POST",
+    "path": "/api/v1/users/websites/{website_id}/directory/listings/import",
+    "readOnly": false,
+    "toolset": "sites",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "website_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [
+      "dry_run",
+      "rows"
+    ],
+    "pathPatterns": {},
+    "description": "Import up to 200 listings, or preview what an import would do (owner)\n\nEach row creates a listing, updates the one with the same identity (`source` + `external_id`, or name + city + address when there is none), or is rejected on its own with a `reason`. Repeating an import creates nothing twice and never overwrites a field the owner edited by hand. `dry_run` defaults to `true`: without it nothing is written, and writing needs an explicit `dry_run: false`. Rows that fail do not stop the rest.\n\n`dry_run` defaults to true: omitting it (or sending true) only previews and writes nothing; writing needs an explicit dry_run=false. ALWAYS preview first: show the person the summary and every rejected row with its reason, and send dry_run=false only after they confirm. Up to 200 rows per call; repeating an import creates nothing twice and never overwrites what the owner edited by hand.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "website_id": {
+          "type": "string",
+          "description": "Website ID (the site's row in your websites)."
+        },
+        "dry_run": {
+          "type": "boolean",
+          "description": "Defaults to `true`: leaving it out only previews. Writing needs an explicit `false` (a real boolean, not a string).",
+          "default": true
+        },
+        "rows": {
+          "items": {
+            "properties": {
+              "external_id": {
+                "description": "Text, 100 characters at most. The source's own id; with `source` it identifies the listing."
+              },
+              "name": {
+                "description": "Required text, 160 characters at most."
+              },
+              "state": {
+                "description": "Required text, 80 characters at most: the state's name."
+              },
+              "city": {
+                "description": "Required text, 80 characters at most: the city's name."
+              },
+              "category": {
+                "description": "Category ids separated by `|`, 250 characters at most."
+              },
+              "address": {
+                "description": "Text, 300 characters at most."
+              },
+              "lat": {
+                "description": "Latitude, a number (`20.5` or `\"20,5\"`); needs `lng`."
+              },
+              "lng": {
+                "description": "Longitude, a number; needs `lat`."
+              },
+              "phone": {
+                "description": "Main phone with `+` and country code, 40 characters at most."
+              },
+              "phone2": {
+                "description": "Second phone."
+              },
+              "whatsapp": {
+                "description": "WhatsApp number."
+              },
+              "website": {
+                "description": "`https://` address, 300 characters at most."
+              },
+              "hours": {
+                "description": "`mon-fri 09:00-18:00; sat 09:00-13:00; sun 24h`, 300 characters at most."
+              },
+              "description": {
+                "description": "Plain text, 2,000 characters at most."
+              },
+              "source": {
+                "description": "Required. Id of one of the directory's sources."
+              },
+              "checked_at": {
+                "description": "Required. Day the values were checked, `YYYY-MM-DD`."
+              },
+              "status": {
+                "description": "`draft` or `published`; `published` when absent."
+              },
+              "attributes": {
+                "description": "Object with the values of the custom fields, by field key."
+              }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "description": "One line of a file. Lax on purpose: a value of the wrong type or too long rejects THAT row\nwith its `reason`, never the whole batch. A column that is not listed is refused too, per row."
+          },
+          "type": "array",
+          "maxItems": 200,
+          "minItems": 1,
+          "description": "Up to 200 rows per request."
+        }
+      },
+      "required": [
+        "website_id",
+        "rows"
+      ],
       "additionalProperties": false
     }
   }

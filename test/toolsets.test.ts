@@ -80,6 +80,38 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
     expect(cod.method).toBe('POST');
     expect(cod.bodyParams).toEqual(expect.arrayContaining(['branch_id', 'dropoff', 'weight_grams', 'cod_amount']));
   });
+  it('sitios de contenido (SCM-10): el toolset sites lee módulos, referidos, páginas, tema, condiciones, fichas y reportes, y sólo escribe importando fichas', () => {
+    const siteTools = API_TOOLS.filter((t) => t.toolset === 'sites');
+    const content = ['getWebsiteContentReadiness', 'getWebsiteListing', 'getWebsiteModules', 'getWebsiteReferralStats', 'getWebsiteTheme',
+      'listWebsiteDirectoryListings', 'listWebsiteDirectoryReports', 'listWebsitePages', 'listWebsiteReferrals'];
+    for (const name of content) expect(siteTools.find((t) => t.name === name)?.readOnly, name).toBe(true);
+    expect(siteTools.filter((t) => !t.readOnly).map((t) => t.name)).toEqual(['importWebsiteDirectoryListings']);
+  });
+  it('importar fichas: la descripción y el esquema obligan a previsualizar (dry_run=true por defecto) antes de escribir y trae el tope de filas', () => {
+    const tool = API_TOOLS.find((t) => t.name === 'importWebsiteDirectoryListings')!;
+    expect(tool.method).toBe('POST');
+    expect(tool.description).toMatch(/ALWAYS preview first/);
+    expect(tool.description).toMatch(/defaults to true/);
+    expect(tool.description).toMatch(/explicit dry_run=false/);
+    expect((tool.inputSchema.properties as Record<string, {default?: boolean}>).dry_run.default).toBe(true);
+    expect(tool.description).toMatch(/confirm/i);
+    expect(tool.bodyParams).toEqual(expect.arrayContaining(['dry_run', 'rows']));
+    expect((tool.inputSchema.properties as Record<string, {maxItems?: number}>).rows.maxItems).toBe(200);
+  });
+  it('sitios de contenido: el correo de quien reporta no llega al modelo y las demás lecturas no lo traen', () => {
+    expect(API_TOOLS.find((t) => t.name === 'listWebsiteDirectoryReports')!.redact).toContain('email');
+  });
+  it('sitios de contenido: ninguna escritura del dueño sobre el sitio público ni las lecturas anónimas se exponen (denylist)', () => {
+    const out = ['patchWebsiteModules', 'createWebsiteReferral', 'updateWebsiteReferral', 'deleteWebsiteReferral', 'putWebsitePage', 'putWebsiteTheme',
+      'saveSiteTheme', 'updateSiteTheme', 'deleteSiteTheme', 'createWebsiteDirectoryListing', 'replaceWebsiteDirectoryListing',
+      'deleteWebsiteDirectoryListing', 'updateWebsiteDirectoryReport', 'updateWebsiteListingStatus', 'listWebsiteStoreProducts', 'listSiteThemes'];
+    for (const name of out) {
+      expect(denylist.operationIds, name).toContain(name);
+      expect(API_TOOLS.some((t) => t.name === name), name).toBe(false);
+    }
+    expect(denylist.pathPrefixes).toContain('/api/v1/sites');
+    expect(API_TOOLS.some((t) => t.path.startsWith('/api/v1/sites'))).toBe(false);
+  });
   it('the data toolset only reads: catalog, query and dashboards', () => {
     expect(API_TOOLS.filter((t) => t.toolset === 'data').map((t) => [t.name, t.readOnly]).sort()).toEqual([
       ['getDataCatalog', true], ['listDataDashboards', true], ['queryData', true],
@@ -90,7 +122,7 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
       'archiveSubscriptionPlan', 'assignTask', 'bookAppointment', 'cancelAppointment', 'cancelMerchantSubscription',
       'cancelPaymentLink', 'cancelSocialPost', 'cancelTerminalRequest', 'completeAppointment', 'createBookingLink',
       'createCoupon', 'createCustomer', 'createMyIntakeLink', 'createPaymentLink', 'createProspectingProspect', 'createSocialPost', 'createSubscriptionInvitation',
-      'createSubscriptionPlan', 'createSubtask', 'createTask', 'createTerminalRequest', 'importProspectingProspects', 'publishSubscriptionPlan',
+      'createSubscriptionPlan', 'createSubtask', 'createTask', 'createTerminalRequest', 'importProspectingProspects', 'importWebsiteDirectoryListings', 'publishSubscriptionPlan',
       // dominios-para-cobro-embebido: pedir el alta o la baja de un dominio abre una solicitud al equipo; no cobra ni mueve dinero.
       'reassignAppointment', 'registerEmbedDomain', 'removeEmbedDomain', 'rescheduleAppointment', 'rescheduleSocialPost', 'searchKnowledge', 'stopAgentRun', 'submitSocialPost',
       'updateAgent', 'updateBranch', 'updateCoupon', 'updateCustomer', 'updateSocialPost', 'updateSubscriptionPlan', 'updateSubtaskStatus', 'updateTask',
