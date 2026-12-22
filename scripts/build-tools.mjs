@@ -186,6 +186,22 @@ export function leadParagraph(description, cap = 600) {
   return text.slice(0, cap);
 }
 
+/** A `require`d field stops being nullable in the tool schema. */
+function notNull(schema) {
+  const {anyOf, ...rest} = schema;
+  if (!anyOf) return schema;
+  const options = anyOf.filter((option) => option.type !== 'null');
+  return options.length === 1 ? {...rest, ...options[0]} : {...rest, anyOf: options};
+}
+
+const REQUEST_ID = {
+  type: 'string',
+  minLength: 8,
+  maxLength: 128,
+  description: 'An id you make up for one piece the person confirmed (a UUID is fine). Send the SAME one on every retry of that piece.',
+};
+const REQUEST_ID_NOTE = 'Retries: after a timeout or an error, send the call again with the SAME request_id and the same content; it returns the existing order instead of ordering (and charging) a second one. Use a new request_id only for a new piece the person asked for. The same request_id with different content answers 409.';
+
 export function buildTools(spec, manifest, denylist) {
   const ops = indexOperations(spec);
   const errors = [];
@@ -251,10 +267,15 @@ export function buildTools(spec, manifest, denylist) {
         if (!redact.includes(key) && !reviewed.includes(key)) errors.push(`${entry.operationId}: response key "${key}" looks sensitive; add it to redact[] or to reviewedResponseKeys`);
       }
     }
+    for (const name of entry.require ?? []) {
+      if (properties[name]) properties[name] = notNull(properties[name]);
+    }
+    if (entry.idempotencyKey) add('request_id', REQUEST_ID, true, 'idempotency');
     const summary = String(found.op.summary ?? entry.operationId).trim();
     const detail = leadParagraph(found.op.description);
     const notes = [];
     if (entry.note) notes.push(entry.note.trim());
+    if (entry.idempotencyKey) notes.push(REQUEST_ID_NOTE);
     if (found.path.includes('{businessId}')) notes.push('Get the businessId with listBusinessesForUser before calling this tool.');
     notes.push('A 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.');
     if (!entry.readOnly) notes.push('Writes to the account: confirm with the person before running it.');
@@ -274,6 +295,7 @@ export function buildTools(spec, manifest, denylist) {
       // the generated file does not grow a key that is empty on every tool.
       ...(Object.keys(queryDelimiters).length ? {queryDelimiters} : {}),
       ...(entry.files ? {files: entry.files} : {}),
+      ...(entry.require ? {require: entry.require} : {}),
       ...(entry.idempotencyKey ? {idempotencyKey: true} : {}),
       description: [summary, detail, ...notes].filter(Boolean).join('\n\n'),
       inputSchema: {type: 'object', properties, required: [...required], additionalProperties: false},
@@ -301,7 +323,9 @@ export interface ApiTool {
   queryDelimiters?: Record<string, string>;
   /** Multipart tool: the fields that travel as files (base64 in the arguments), with their bounds. */
   files?: Record<string, {maxItems: number; maxTotalBytes: number}>;
-  /** The server generates an Idempotency-Key for each call; the model never passes one. */
+  /** Body fields this server demands although the API leaves them optional. */
+  require?: string[];
+  /** The tool takes a request_id argument; the server derives the Idempotency-Key from it and the user key. */
   idempotencyKey?: boolean;
   description: string;
   inputSchema: {type: 'object'; properties: Record<string, unknown>; required: string[]; additionalProperties: false};

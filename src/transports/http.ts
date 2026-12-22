@@ -24,8 +24,10 @@ import {parseToolsets, UnknownToolset} from '../toolsets.js';
  * - Limits run before anything is exchanged: 30/min per client IP, 120/min per
  *   key pair, a 256 KiB body. Over the limit answers 429 with a JSON-RPC error.
  * - A body over 256 KiB is read only for a tool that takes files (base64),
- *   when it declares its length, its keys exchange for a user token (nobody
- *   anonymous makes the server buffer megabytes) and fewer than two are in flight.
+ *   when it declares its length and its keys exchange for a user token (nobody
+ *   anonymous makes the server buffer megabytes). One in flight per key pair
+ *   (429) and MAX_CONCURRENT_UPLOADS in all (503), both with Retry-After; keys
+ *   the API refuses get that answer. The slot is held until the tool call ends.
  * - The client IP is resolved behind Cloudflare and the front door with the
  *   port of the Core's resolver (`client-address.ts`, D-12): our hops are the
  *   private ranges plus MCP_TRUSTED_PROXY_CIDRS, and exactly one Cloudflare
@@ -41,8 +43,16 @@ import {parseToolsets, UnknownToolset} from '../toolsets.js';
 export const MAX_BODY_BYTES = 256 * 1024;
 /** Base64 of the largest upload a tool accepts (10 MB, oneplatform-mcp#27) plus the usual room. */
 export const MAX_UPLOAD_BODY_BYTES = Math.ceil((10 * 1024 * 1024 * 4) / 3) + MAX_BODY_BYTES;
-/** Large bodies read at once: the container has 256 MB. */
-export const MAX_CONCURRENT_UPLOADS = 2;
+/**
+ * Large bodies read at once. One: the container has 256 MB and, measured in the
+ * image (#27), two 10 MB uploads at a time end killed for memory under load.
+ */
+export const MAX_CONCURRENT_UPLOADS = 1;
+export const RETRY_AFTER_SECONDS = 15;
+
+type Slot = {release: () => void};
+type Refusal = {status: number; message: string};
+type CallContext = {credentials: Credentials | undefined; toolsets: ReadonlySet<string> | undefined; client: string};
 
 export interface HttpOptions {
   env: Env;
@@ -74,14 +84,19 @@ function isUploadCall(body: unknown): boolean {
 }
 
 async function readBody(req: IncomingMessage, limit: number): Promise<string | undefined> {
+  const declared = Number(header(req, 'content-length'));
+  // With a declared length, one buffer: a large body is not held twice (chunks and their concat).
+  const whole = declared > 0 && declared <= limit ? Buffer.allocUnsafe(declared) : undefined;
   let size = 0;
   const chunks: Buffer[] = [];
   for await (const chunk of req) {
-    size += (chunk as Buffer).length;
-    if (size > limit) return undefined;
-    chunks.push(chunk as Buffer);
+    const part = chunk as Buffer;
+    if (size + part.length > (whole?.length ?? limit)) return undefined;
+    if (whole) part.copy(whole, size);
+    else chunks.push(part);
+    size += part.length;
   }
-  return Buffer.concat(chunks).toString('utf8');
+  return (whole ? whole.subarray(0, size) : Buffer.concat(chunks)).toString('utf8');
 }
 
 function header(req: IncomingMessage, name: string): string | undefined {
@@ -119,18 +134,22 @@ export function createHttpHandler(options: HttpOptions) {
     return parsed ? bucketKey(parsed) : ip;
   };
 
-  let uploading = 0;
+  /** Key pairs (digests) with a large body in flight. */
+  const uploading = new Set<string>();
 
-  /** The size this request may have; a large one takes a slot until the response closes. */
-  async function bodyLimit(req: IncomingMessage, res: ServerResponse, credentials: Credentials | undefined, client: string): Promise<number> {
-    if (!(Number(header(req, 'content-length')) > MAX_BODY_BYTES) || !credentials) return MAX_BODY_BYTES;
+  /**
+   * Room to read a large body, or why not. `undefined`: the client left while its
+   * keys were being exchanged, so no slot is taken and there is nobody to answer.
+   */
+  async function uploadSlot(res: ServerResponse, credentials: Credentials, client: string): Promise<Slot | Refusal | undefined> {
     const user = await store.run(client, () => broker.userToken(credentials.appKey, credentials.userKey));
-    if (!user.ok || uploading >= MAX_CONCURRENT_UPLOADS) return MAX_BODY_BYTES;
-    uploading += 1;
-    res.once('close', () => {
-      uploading -= 1;
-    });
-    return MAX_UPLOAD_BODY_BYTES;
+    if (res.destroyed) return undefined;
+    if (!user.ok) return {status: user.status, message: 'The API did not accept these keys'};
+    const pair = digest(credentials.appKey, credentials.userKey);
+    if (uploading.has(pair)) return {status: 429, message: 'Another upload with these keys is in progress: retry when it ends'};
+    if (uploading.size >= MAX_CONCURRENT_UPLOADS) return {status: 503, message: 'Too many uploads in progress: retry shortly'};
+    uploading.add(pair);
+    return {release: () => void uploading.delete(pair)};
   }
 
   return async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -157,22 +176,49 @@ export function createHttpHandler(options: HttpOptions) {
       throw error;
     }
     const forwarded = client === 'unknown' ? '' : client;
-    const raw = await readBody(req, await bodyLimit(req, res, credentials, forwarded));
-    if (raw === undefined) return rpcError(res, 413, -32600, 'Request body too large');
-    let body: unknown;
-    try {
-      body = JSON.parse(raw);
-    } catch {
-      return rpcError(res, 400, -32700, 'Parse error');
+    const context = {credentials, toolsets, client: forwarded};
+    if (!credentials || !(Number(header(req, 'content-length')) > MAX_BODY_BYTES)) return serve(req, res, context, MAX_BODY_BYTES);
+    const slot = await uploadSlot(res, credentials, forwarded);
+    if (!slot) return;
+    if ('status' in slot) {
+      if (slot.status === 429 || slot.status === 503) res.setHeader('retry-after', String(RETRY_AFTER_SECONDS));
+      return rpcError(res, slot.status, -32029, slot.message);
     }
-    if (Buffer.byteLength(raw) > MAX_BODY_BYTES && !isUploadCall(body)) return rpcError(res, 413, -32600, 'Request body too large');
-    const server = createServer({credentials, apiBase, fetch: upstream, broker, docs: options.docs, log: options.log, toolsets});
+    try {
+      await serve(req, res, context, MAX_UPLOAD_BODY_BYTES);
+    } finally {
+      slot.release();
+    }
+  };
+
+  /** Reads and answers one call; returns only when its tool calls have ended. */
+  async function serve(req: IncomingMessage, res: ServerResponse, context: CallContext, limit: number): Promise<void> {
+    let body: unknown;
+    {
+      // Its own scope: the text of a large body is not kept while the call runs.
+      const raw = await readBody(req, limit);
+      if (raw === undefined) return rpcError(res, 413, -32600, 'Request body too large');
+      try {
+        body = JSON.parse(raw);
+      } catch {
+        return rpcError(res, 400, -32700, 'Parse error');
+      }
+      if (Buffer.byteLength(raw) > MAX_BODY_BYTES && !isUploadCall(body)) return rpcError(res, 413, -32600, 'Request body too large');
+    }
+    if (res.destroyed) return;
+    const {credentials, toolsets} = context;
+    const calls: Array<Promise<unknown>> = [];
+    const onCall = (call: Promise<unknown>) => void calls.push(call);
+    const server = createServer({credentials, apiBase, fetch: upstream, broker, docs: options.docs, log: options.log, toolsets, onCall});
     const transport = new StreamableHTTPServerTransport({sessionIdGenerator: undefined, enableJsonResponse: true});
     res.on('close', () => {
       void transport.close();
       void server.close();
     });
     await server.connect(transport);
-    await store.run(forwarded, () => transport.handleRequest(req, res, body));
-  };
+    const closed = new Promise<void>((resolve) => void res.once('close', () => resolve()));
+    // A client that leaves can leave handleRequest unsettled; the upstream call still runs.
+    await Promise.race([store.run(context.client, () => transport.handleRequest(req, res, body)), closed]);
+    await Promise.allSettled(calls);
+  }
 }

@@ -60,8 +60,11 @@ export function formData(fields: Record<string, unknown>, rules: Record<string, 
       form.append(name, String(value));
       continue;
     }
-    for (const upload of decodeUploads(name, value, rule)) {
-      form.append(name, new Blob([new Uint8Array(upload.bytes)], {type: upload.type}), upload.filename);
+    const uploads = decodeUploads(name, value, rule);
+    // The base64 text is as large as the files: drop it once decoded.
+    (value as unknown[]).fill('');
+    for (const upload of uploads) {
+      form.append(name, new Blob([new Uint8Array(upload.bytes.buffer as ArrayBuffer, upload.bytes.byteOffset, upload.bytes.length)], {type: upload.type}), upload.filename);
     }
   }
   return form;

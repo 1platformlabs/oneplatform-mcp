@@ -2,9 +2,10 @@
  * oneplatform-mcp#27: ordering a studio piece. Photos travel as base64, are
  * checked by their bytes and bounded; the server never downloads anything.
  */
-import type {AddressInfo} from 'node:net';
+import {createHash} from 'node:crypto';
 import {createServer} from 'node:http';
-import {afterEach, describe, expect, it} from 'vitest';
+import {connect as tcp, type AddressInfo} from 'node:net';
+import {afterEach, describe, expect, it, vi} from 'vitest';
 
 // @ts-expect-error plain ESM script without types
 import {buildTools, MAX_UPLOAD_BYTES} from '../scripts/build-tools.mjs';
@@ -17,7 +18,7 @@ const png = (size = 16) => Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0
 const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]).toString('base64');
 const webp = Buffer.from('RIFF\0\0\0\0WEBPVP8 ').toString('base64');
 
-const order = (photos: unknown) => ({template_id: 't1', prompt: 'on a table', expected_amount: '7.05', photos});
+const order = (photos: unknown) => ({template_id: 't1', prompt: 'on a table', expected_amount: '7.05', request_id: 'piece-0001', photos});
 
 /** The fake API plus the multipart body and headers of the order it received. */
 function studioApi(status = 201) {
@@ -50,7 +51,7 @@ describe('createStudioOrder', () => {
     expect(Object.keys(tool.inputSchema.properties).map((n) => n.toLowerCase())).not.toContain('idempotency-key');
   });
 
-  it('sends multipart with the type read from the bytes and its own Idempotency-Key', async () => {
+  it('sends multipart with the type read from the bytes and a derived Idempotency-Key', async () => {
     const {sent, result} = await call(order([png(), jpeg, webp]));
     expect(result.isError).toBeFalsy();
     const {form, headers} = sent[0]!;
@@ -58,15 +59,33 @@ describe('createStudioOrder', () => {
     expect((form.getAll('photos') as File[]).map((f) => [f.name, f.type])).toEqual([
       ['photos-1.png', 'image/png'], ['photos-2.jpg', 'image/jpeg'], ['photos-3.webp', 'image/webp'],
     ]);
-    expect(headers.get('idempotency-key')).toMatch(/^[0-9a-f-]{36}$/);
+    expect(headers.get('idempotency-key')).toBe(createHash('sha256').update('sk-test-user\0piece-0001').digest('hex'));
     expect(headers.get('content-type')).toBeNull();
   });
 
-  it('uses a different key for each call', async () => {
+  it('a retry with the same request_id sends the same key, and a new piece another one', async () => {
     const studio = studioApi();
     const {client} = await connect({credentials: KEYS, fetch: studio.fetch});
-    for (let i = 0; i < 2; i += 1) await client.callTool({name: 'createStudioOrder', arguments: order([png()])});
-    expect(new Set(studio.sent.map((s) => s.headers.get('idempotency-key'))).size).toBe(2);
+    for (const id of ['piece-0001', 'piece-0001', 'piece-0002']) await client.callTool({name: 'createStudioOrder', arguments: {...order([png()]), request_id: id}});
+    const keys = studio.sent.map((s) => s.headers.get('idempotency-key'));
+    expect(keys[0]).toBe(keys[1]);
+    expect(keys[2]).not.toBe(keys[0]);
+    expect(tool.inputSchema.required).toContain('request_id');
+    expect(tool.description).toMatch(/SAME request_id/);
+  });
+
+  it.each(['expected_amount', 'request_id'])('refuses a missing, null or empty %s without touching the network', async (field) => {
+    for (const value of [undefined, null, '', '   ']) {
+      const {api, result, text} = await call({...order([png()]), [field]: value});
+      expect(result.isError).toBe(true);
+      expect(text).toContain(`"${field}" is required`);
+      expect(api.calls).toHaveLength(0);
+    }
+  });
+
+  it('the schema of the confirmed price does not admit null', () => {
+    expect(tool.inputSchema.properties.expected_amount).toMatchObject({type: 'string'});
+    expect(JSON.stringify(tool.inputSchema.properties.expected_amount)).not.toContain('null');
   });
 
   it.each([
@@ -128,12 +147,78 @@ describe('hosted transport and large bodies', () => {
     expect(api.count('/studio/orders')).toBe(3);
   });
 
-  it('is 413 for a large body without keys, with keys the API refuses, or for another tool', async () => {
+  it('is 413 without keys or for another tool, and the real 401 for keys the API refuses', async () => {
     expect((await (await start()).rpc('createStudioOrder', big, false)).status).toBe(413);
     const refused = await start(() => ({status: 401, body: {detail: 'no'}}));
-    expect((await refused.rpc('createStudioOrder', big)).status).toBe(413);
+    expect((await refused.rpc('createStudioOrder', big)).status).toBe(401);
     const other = await start();
     expect((await other.rpc('createTask', {title: 'x'.repeat(MAX_BODY_BYTES)})).status).toBe(413);
     expect(other.api.count('/tasks')).toBe(0);
+  });
+
+  /** A fake API whose user token exchange and order can be held open. */
+  async function gated() {
+    const gate = {exchange: Promise.resolve(), order: Promise.resolve()};
+    const api = fakeApi(async (c) => {
+      if (c.url.endsWith('/users/token')) await gate.exchange;
+      if (c.url.endsWith('/studio/orders')) await gate.order;
+      return {status: 200, body: {success: true}};
+    });
+    const handler = createHttpHandler({env: 'qa', fetch: api.fetch, docs: new Docs({docsBase: DOCS, fetch: api.fetch})});
+    const server = createServer((req, res) => void handler(req, res).catch(() => res.destroy()));
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    open.push(() => new Promise((r) => (server.closeAllConnections(), server.close(() => r()))));
+    const {port} = server.address() as AddressInfo;
+    const headers = (user: string) => ({'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-oneplatform-app-key': 'ak-a', 'x-oneplatform-user-key': user});
+    const body = JSON.stringify({jsonrpc: '2.0', id: 1, method: 'tools/call', params: {name: 'createStudioOrder', arguments: big}});
+    const rpc = (user: string, signal?: AbortSignal) => fetch(`http://127.0.0.1:${port}/mcp`, {method: 'POST', headers: headers(user), body, signal});
+    /** Declares a large body and hangs up while its keys are being exchanged. */
+    const abandon = async (user: string) => {
+      const socket = tcp(port, '127.0.0.1');
+      await new Promise((r) => socket.once('connect', r));
+      socket.write(`POST /mcp HTTP/1.1\r\nHost: x\r\n${Object.entries(headers(user)).map(([k, v]) => `${k}: ${v}\r\n`).join('')}content-length: 400000\r\n\r\n{`);
+      await sleep(50);
+      socket.destroy();
+    };
+    return {api, gate, rpc, abandon};
+  }
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const hold = () => {
+    let release!: () => void;
+    const promise = new Promise<void>((r) => (release = r));
+    return {promise, release};
+  };
+
+  it('frees the slot of a client that hangs up while its keys are exchanged', async () => {
+    const {gate, rpc, abandon} = await gated();
+    const exchange = hold();
+    gate.exchange = exchange.promise;
+    await abandon('sk-1');
+    await abandon('sk-2');
+    exchange.release();
+    await sleep(100);
+    expect((await rpc('sk-3')).status).toBe(200);
+    expect((await rpc('sk-4')).status).toBe(200);
+  });
+
+  it('answers busy with Retry-After (429 same keys, 503 others) and holds the slot until the call ends', async () => {
+    const {gate, rpc, api} = await gated();
+    const order = hold();
+    gate.order = order.promise;
+    const leaving = new AbortController();
+    const first = rpc('sk-1', leaving.signal).catch(() => undefined);
+    await vi.waitFor(() => expect(api.count('/studio/orders')).toBe(1));
+    const same = await rpc('sk-1');
+    expect([same.status, same.headers.get('retry-after')]).toEqual([429, '15']);
+    const other = await rpc('sk-2');
+    expect([other.status, other.headers.get('retry-after')]).toEqual([503, '15']);
+    // The client leaves, but the call to the API (and its memory) goes on: still busy.
+    leaving.abort();
+    await first;
+    await sleep(100);
+    expect((await rpc('sk-1')).status).toBe(429);
+    order.release();
+    await sleep(100);
+    expect((await rpc('sk-2')).status).toBe(200);
   });
 });

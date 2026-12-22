@@ -44,7 +44,7 @@ moving or cancelling a visit sends the scheduling notices to the person and the 
 queues it to go out on the network on the chosen date, when it is charged (cancelling it before costs nothing), and
 a knowledge base search (`searchKnowledge`) charges one search from the balance on every call, also when nothing is
 found (US$0.02 at the time of writing; the tool description states it).
-Publishing right away, approving, replying to comments and paying stay outside the MCP. Ordering a studio piece (`createStudioOrder`) charges nothing on the spot: the price the person confirmed (`expected_amount`) is sealed and charged when the piece is delivered; its 1 to 5 photos travel as base64 text (JPEG, PNG or WebP, 10 MB in total) and the server never downloads a URL. A model can only write small images as arguments: large ones need a client that fills the argument from the file. In
+Publishing right away, approving, replying to comments and paying stay outside the MCP. Ordering a studio piece (`createStudioOrder`) charges nothing on the spot: the price the person confirmed (`expected_amount`) is sealed and charged when the piece is delivered; its 1 to 5 photos travel as base64 text (JPEG, PNG or WebP, 10 MB in total) and the server never downloads a URL. The call demands `expected_amount` and a `request_id` (one per confirmed piece, the same on every retry): the Idempotency-Key is sha256 of the user key and that id, so a retry returns the existing order. A model can only write small images as arguments: large ones need a client that fills the argument from the file. In
 `prospecting`, approving, sending, marking as sent, changing the mode, handing over to sales, excluding companies
 and reading contact data also stay outside: drafts are reviewed by a person in the dashboard. In `coupons`, balance
 redemption, the stores' redemption protocol, batch issuance and creating a store coupon (which may charge its fee)
@@ -82,7 +82,8 @@ Per-client setup: https://developer.1platform.pro/docs/saas/1platform-api/integr
 `node dist/cli.js --http` serves stateless Streamable HTTP on `POST /mcp` and `GET /healthz`. Keys arrive in
 `X-OnePlatform-App-Key` and `X-OnePlatform-User-Key` on every request; the environment is set by `ONEPLATFORM_ENV` at
 startup. Limits: 30 requests per minute per IP, 120 per key pair and 256 KiB per body (a tool call that takes files may
-reach about 13.6 MiB, with valid keys, a declared `Content-Length` and at most two at once).
+reach about 13.6 MiB, with valid keys and a declared `Content-Length`, one at a time: 429 if the same keys already have
+one in flight, 503 if somebody else does, both with `Retry-After`).
 
 | URL | API |
 |---|---|

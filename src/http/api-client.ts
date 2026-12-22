@@ -1,4 +1,3 @@
-import {randomUUID} from 'node:crypto';
 import {digest} from '../auth/hash.js';
 import type {TokenBroker} from '../auth/token-cache.js';
 import type {Credentials} from '../config.js';
@@ -62,6 +61,24 @@ export function truncate(text: string): {text: string; truncated: boolean} {
   return {text: cut, truncated: true};
 }
 
+/** An argument the server itself demands is missing or malformed: nothing reaches the network. */
+export class ArgumentRejected extends Error {}
+
+const blank = (value: unknown) => value === undefined || value === null || (typeof value === 'string' && !value.trim());
+
+/**
+ * The SDK does not validate arguments against the input schema, so what the MCP
+ * demands and the API leaves optional (`require`, `request_id`) is checked here.
+ */
+export function demand(tool: ApiTool, args: Record<string, unknown>): void {
+  for (const name of tool.require ?? []) {
+    if (blank(args[name])) throw new ArgumentRejected(`"${name}" is required and cannot be empty. Nothing was sent.`);
+  }
+  if (tool.idempotencyKey && !(typeof args.request_id === 'string' && args.request_id.trim().length >= 8)) {
+    throw new ArgumentRejected('"request_id" is required: a text of at least 8 characters, new for each piece the person confirms and the same on every retry of it. Nothing was sent.');
+  }
+}
+
 /** Only declared arguments survive; `omit`ted ones are dropped even if the model sends them. */
 export function prepare(tool: ApiTool, args: Record<string, unknown>): {path: string; query: URLSearchParams; body?: Record<string, unknown>} {
   const known = (name: string) => args[name] !== undefined && args[name] !== null && !tool.omit.includes(name);
@@ -95,11 +112,15 @@ export function prepare(tool: ApiTool, args: Record<string, unknown>): {path: st
 /**
  * How the body travels: JSON, or multipart for a tool with files. Built once per
  * call, so a rejected file never reaches the network and the retry after a 401
- * sends the same body and the same Idempotency-Key.
+ * sends the same body.
+ *
+ * The Idempotency-Key is derived from the user key and the caller's
+ * `request_id`, never from the content: repeating a call replays the order, and
+ * two identical pieces that the person asked for stay two.
  */
-function encode(tool: ApiTool, body: Record<string, unknown> | undefined): {body?: string | FormData; headers: Record<string, string>} {
+function encode(tool: ApiTool, body: Record<string, unknown> | undefined, userKey: string, requestId: unknown): {body?: string | FormData; headers: Record<string, string>} {
   const headers: Record<string, string> = {};
-  if (tool.idempotencyKey) headers['idempotency-key'] = randomUUID();
+  if (tool.idempotencyKey) headers['idempotency-key'] = digest(userKey, String(requestId).trim());
   if (!body) return {headers};
   if (tool.files) return {body: formData(body, tool.files), headers};
   headers['content-type'] = 'application/json';
@@ -107,16 +128,17 @@ function encode(tool: ApiTool, body: Record<string, unknown> | undefined): {body
 }
 
 function timedOut(tool: ApiTool): string {
-  const check = tool.idempotencyKey ? ' The request may have been received: list what exists before sending it again.' : '';
+  const check = tool.idempotencyKey ? ' The request may have been received: send it again with the SAME request_id and the same content, which returns the existing order instead of creating another.' : '';
   return JSON.stringify({error: `The One Platform API did not respond in time.${check}`});
 }
 
 export async function callApi(tool: ApiTool, args: Record<string, unknown>, credentials: Credentials | undefined, deps: ApiDeps): Promise<CallResult> {
   if (!credentials) throw new MissingCredentials();
+  demand(tool, args);
   const prepared = prepare(tool, args);
-  const payload = encode(tool, prepared.body);
-  const started = Date.now();
   const {appKey, userKey} = credentials;
+  const payload = encode(tool, prepared.body, userKey, args.request_id);
+  const started = Date.now();
   const url = `${deps.apiBase}${prepared.path.replace(/^\/api\/v1/, '')}${prepared.query.size ? `?${prepared.query}` : ''}`;
 
   const send = async (): Promise<CallResult> => {

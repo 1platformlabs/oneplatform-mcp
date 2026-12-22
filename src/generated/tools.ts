@@ -16,7 +16,9 @@ export interface ApiTool {
   queryDelimiters?: Record<string, string>;
   /** Multipart tool: the fields that travel as files (base64 in the arguments), with their bounds. */
   files?: Record<string, {maxItems: number; maxTotalBytes: number}>;
-  /** The server generates an Idempotency-Key for each call; the model never passes one. */
+  /** Body fields this server demands although the API leaves them optional. */
+  require?: string[];
+  /** The tool takes a request_id argument; the server derives the Idempotency-Key from it and the user key. */
   idempotencyKey?: boolean;
   description: string;
   inputSchema: {type: 'object'; properties: Record<string, unknown>; required: string[]; additionalProperties: false};
@@ -8740,8 +8742,11 @@ export const API_TOOLS: ApiTool[] = [
         "maxTotalBytes": 10485760
       }
     },
+    "require": [
+      "expected_amount"
+    ],
     "idempotencyKey": true,
-    "description": "Order a piece from a template\n\nMultipart: `template_id`, `prompt`, `options` (JSON), `expected_amount` (the price you were shown), optional `recreation_of`, optional `presenter_id` (one of YOUR approved presenters, when the template takes one) and 1-5 `photos` (JPEG/PNG/WebP, ≤10 MB each, checked by their bytes). Nothing is charged now: the price is sealed and charged when the piece is delivered. Send an `Idempotency-Key` header (16-64 printable characters) to retry safely: the same key and content return the same order.\n\nOrders a studio piece. Confirm the price with the person first: send as expected_amount the price listStudioTemplates shows for that template (in the balance currency, fee included). Nothing is charged when ordering: that sealed price is charged from the balance when the piece is delivered. Photos travel as base64 text (JPEG, PNG or WebP, 1 to 5, 10 MB in total), never as a URL. If the call times out, check listStudioOrders before ordering again.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "description": "Order a piece from a template\n\nMultipart: `template_id`, `prompt`, `options` (JSON), `expected_amount` (the price you were shown), optional `recreation_of`, optional `presenter_id` (one of YOUR approved presenters, when the template takes one) and 1-5 `photos` (JPEG/PNG/WebP, ≤10 MB each, checked by their bytes). Nothing is charged now: the price is sealed and charged when the piece is delivered. Send an `Idempotency-Key` header (16-64 printable characters) to retry safely: the same key and content return the same order.\n\nOrders a studio piece. Confirm the price with the person first: send as expected_amount the price listStudioTemplates shows for that template (in the balance currency, fee included). Nothing is charged when ordering: that sealed price is charged from the balance when the piece is delivered. Photos travel as base64 text (JPEG, PNG or WebP, 1 to 5, 10 MB in total), never as a URL. listStudioOrders shows what was already ordered.\n\nRetries: after a timeout or an error, send the call again with the SAME request_id and the same content; it returns the existing order instead of ordering (and charging) a second one. Use a new request_id only for a new piece the person asked for. The same request_id with different content answers 409.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -8769,16 +8774,9 @@ export const API_TOOLS: ApiTool[] = [
           "description": "JSON options: duration, aspect"
         },
         "expected_amount": {
-          "anyOf": [
-            {
-              "type": "string",
-              "maxLength": 32
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Price you were shown"
+          "description": "Price you were shown",
+          "type": "string",
+          "maxLength": 32
         },
         "recreation_of": {
           "anyOf": [
@@ -8813,11 +8811,18 @@ export const API_TOOLS: ApiTool[] = [
             }
           ],
           "description": "Your approved presenter"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128,
+          "description": "An id you make up for one piece the person confirmed (a UUID is fine). Send the SAME one on every retry of that piece."
         }
       },
       "required": [
         "template_id",
-        "expected_amount"
+        "expected_amount",
+        "request_id"
       ],
       "additionalProperties": false
     }
