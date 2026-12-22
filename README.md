@@ -83,7 +83,7 @@ Per-client setup: https://developer.1platform.pro/docs/saas/1platform-api/integr
 `X-OnePlatform-App-Key` and `X-OnePlatform-User-Key` on every request; the environment is set by `ONEPLATFORM_ENV` at
 startup. Limits: 30 requests per minute per IP, 120 per key pair and 256 KiB per body (a tool call that takes files may
 reach about 13.6 MiB, with valid keys and a declared `Content-Length`, one at a time: 429 if the same keys already have
-one in flight, 503 if somebody else does, both with `Retry-After`).
+one in flight, 503 if somebody else does, both with `Retry-After`. That body has 60 s to arrive, or the answer is 408 and the connection is closed).
 
 | URL | API |
 |---|---|

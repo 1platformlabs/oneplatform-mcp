@@ -157,14 +157,14 @@ describe('hosted transport and large bodies', () => {
   });
 
   /** A fake API whose user token exchange and order can be held open. */
-  async function gated() {
+  async function gated(uploadDeadlineMs?: number) {
     const gate = {exchange: Promise.resolve(), order: Promise.resolve()};
     const api = fakeApi(async (c) => {
       if (c.url.endsWith('/users/token')) await gate.exchange;
       if (c.url.endsWith('/studio/orders')) await gate.order;
       return {status: 200, body: {success: true}};
     });
-    const handler = createHttpHandler({env: 'qa', fetch: api.fetch, docs: new Docs({docsBase: DOCS, fetch: api.fetch})});
+    const handler = createHttpHandler({env: 'qa', fetch: api.fetch, docs: new Docs({docsBase: DOCS, fetch: api.fetch}), uploadDeadlineMs});
     const server = createServer((req, res) => void handler(req, res).catch(() => res.destroy()));
     await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
     open.push(() => new Promise((r) => (server.closeAllConnections(), server.close(() => r()))));
@@ -180,7 +180,22 @@ describe('hosted transport and large bodies', () => {
       await sleep(50);
       socket.destroy();
     };
-    return {api, gate, rpc, abandon};
+    /** Declares a large body and keeps sending it a byte at a time, until the server closes. */
+    const trickle = (user: string) => {
+      const socket = tcp(port, '127.0.0.1');
+      let answer = '';
+      let drip: NodeJS.Timeout | undefined;
+      socket.on('data', (d) => (answer += d));
+      socket.on('error', () => undefined);
+      const closed = new Promise<string>((r) => socket.once('close', () => (clearInterval(drip), r(answer))));
+      socket.once('connect', () => {
+        socket.write(`POST /mcp HTTP/1.1\r\nHost: x\r\n${Object.entries(headers(user)).map(([k, v]) => `${k}: ${v}\r\n`).join('')}content-length: 400000\r\n\r\n{`);
+        drip = setInterval(() => socket.write(' '), 20);
+      });
+      open.push(async () => (clearInterval(drip), void socket.destroy()));
+      return {closed};
+    };
+    return {api, gate, rpc, abandon, trickle};
   }
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const hold = () => {
@@ -199,6 +214,16 @@ describe('hosted transport and large bodies', () => {
     await sleep(100);
     expect((await rpc('sk-3')).status).toBe(200);
     expect((await rpc('sk-4')).status).toBe(200);
+  });
+
+  it('gives a slow large body a total deadline: 408, connection closed, slot free', async () => {
+    const {rpc, trickle} = await gated(300);
+    const slow = trickle('sk-slow');
+    await sleep(100);
+    expect((await rpc('sk-2')).status).toBe(503);
+    const answer = await Promise.race([slow.closed, sleep(2000).then(() => 'still open')]);
+    expect(answer).toMatch(/^HTTP\/1\.1 408 [\s\S]*connection: close[\s\S]*not received in time/i);
+    expect((await rpc('sk-2')).status).toBe(200);
   });
 
   it('answers busy with Retry-After (429 same keys, 503 others) and holds the slot until the call ends', async () => {

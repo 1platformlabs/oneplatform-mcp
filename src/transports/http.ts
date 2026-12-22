@@ -28,6 +28,8 @@ import {parseToolsets, UnknownToolset} from '../toolsets.js';
  *   anonymous makes the server buffer megabytes). One in flight per key pair
  *   (429) and MAX_CONCURRENT_UPLOADS in all (503), both with Retry-After; keys
  *   the API refuses get that answer. The slot is held until the tool call ends.
+ * - A large body has UPLOAD_DEADLINE_MS to arrive, in total; past it: 408, the
+ *   connection is closed and the slot is free again.
  * - The client IP is resolved behind Cloudflare and the front door with the
  *   port of the Core's resolver (`client-address.ts`, D-12): our hops are the
  *   private ranges plus MCP_TRUSTED_PROXY_CIDRS, and exactly one Cloudflare
@@ -49,6 +51,12 @@ export const MAX_UPLOAD_BODY_BYTES = Math.ceil((10 * 1024 * 1024 * 4) / 3) + MAX
  */
 export const MAX_CONCURRENT_UPLOADS = 1;
 export const RETRY_AFTER_SECONDS = 15;
+/**
+ * Total time to receive a large body. MAX_UPLOAD_BODY_BYTES (about 13.6 MiB) in
+ * 60 s is about 1.9 Mbit/s of upload; without it one slow sender keeps the only
+ * slot for Node's 300 s request timeout. That timeout stays as it is.
+ */
+export const UPLOAD_DEADLINE_MS = 60_000;
 
 type Slot = {release: () => void};
 type Refusal = {status: number; message: string};
@@ -67,6 +75,8 @@ export interface HttpOptions {
   clientIp?: (req: IncomingMessage) => string;
   perIp?: WindowLimiter;
   perKeys?: WindowLimiter;
+  /** Test seam: defaults to UPLOAD_DEADLINE_MS. */
+  uploadDeadlineMs?: number;
   log?: (line: Record<string, unknown>) => void;
 }
 
@@ -99,6 +109,20 @@ async function readBody(req: IncomingMessage, limit: number): Promise<string | u
   return (whole ? whole.subarray(0, size) : Buffer.concat(chunks)).toString('utf8');
 }
 
+/** `readBody`, or `null` when the body did not all arrive within `ms`. */
+async function readBodyWithin(req: IncomingMessage, limit: number, ms: number): Promise<string | undefined | null> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(resolve, ms, null);
+  });
+  try {
+    // The race also handles the later rejection of a read that lost it.
+    return await Promise.race([readBody(req, limit), late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function header(req: IncomingMessage, name: string): string | undefined {
   const value = req.headers[name];
   return Array.isArray(value) ? value[0] : value;
@@ -125,6 +149,7 @@ export function createHttpHandler(options: HttpOptions) {
   const perIp = options.perIp ?? new WindowLimiter(30);
   const perKeys = options.perKeys ?? new WindowLimiter(120);
   const hops = options.hops ?? buildHops([]);
+  const uploadDeadlineMs = options.uploadDeadlineMs ?? UPLOAD_DEADLINE_MS;
   const clientIp = options.clientIp ?? ((req: IncomingMessage) => {
     const ip = resolveClientIp(req.socket.remoteAddress, header(req, 'x-forwarded-for'), hops);
     return ip ? formatIp(ip) : 'unknown';
@@ -196,7 +221,13 @@ export function createHttpHandler(options: HttpOptions) {
     let body: unknown;
     {
       // Its own scope: the text of a large body is not kept while the call runs.
-      const raw = await readBody(req, limit);
+      const raw = limit > MAX_BODY_BYTES ? await readBodyWithin(req, limit, uploadDeadlineMs) : await readBody(req, limit);
+      if (raw === null) {
+        // Destroying the request stops the read and lets its buffer go.
+        res.setHeader('connection', 'close');
+        res.once('finish', () => req.destroy());
+        return rpcError(res, 408, -32000, 'Request body not received in time');
+      }
       if (raw === undefined) return rpcError(res, 413, -32600, 'Request body too large');
       try {
         body = JSON.parse(raw);
