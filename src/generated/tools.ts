@@ -9817,7 +9817,7 @@ export const API_TOOLS: ApiTool[] = [
       "status"
     ],
     "pathPatterns": {},
-    "description": "Edit one of my coupons\n\nAbsent fields are untouched. Whether it is single-use, and whether it has a cap, never change; an existing cap of 2 or more may only go up; archived is final.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "description": "Edit one of my coupons\n\nAbsent fields are untouched. Whether it is single-use, and whether it has a cap, never change; an existing cap of 2 or more may only go up. An archived coupon is final: any change answers 422 with reason `archived_final`.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
     "inputSchema": {
       "type": "object",
       "properties": {
