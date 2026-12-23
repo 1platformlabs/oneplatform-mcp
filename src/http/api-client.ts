@@ -3,6 +3,7 @@ import type {TokenBroker} from '../auth/token-cache.js';
 import type {Credentials} from '../config.js';
 import {buildPath, PathRejected} from './path-guard.js';
 import type {ApiTool} from '../generated/tools.js';
+import {formData, UploadRejected} from './uploads.js';
 
 /**
  * One call of an allowlisted operation (D-8 · D-10 · D-11).
@@ -15,6 +16,9 @@ import type {ApiTool} from '../generated/tools.js';
  */
 export const MAX_RESPONSE_BYTES = 100 * 1024;
 export const DEFAULT_LIST_LIMIT = 20;
+const DEFAULT_TIMEOUT_MS = 15_000;
+/** A multipart call sends megabytes and the API checks and stores each file. */
+const UPLOAD_TIMEOUT_MS = 90_000;
 
 export interface CallResult {
   status: number;
@@ -57,6 +61,24 @@ export function truncate(text: string): {text: string; truncated: boolean} {
   return {text: cut, truncated: true};
 }
 
+/** An argument the server itself demands is missing or malformed: nothing reaches the network. */
+export class ArgumentRejected extends Error {}
+
+const blank = (value: unknown) => value === undefined || value === null || (typeof value === 'string' && !value.trim());
+
+/**
+ * The SDK does not validate arguments against the input schema, so what the MCP
+ * demands and the API leaves optional (`require`, `request_id`) is checked here.
+ */
+export function demand(tool: ApiTool, args: Record<string, unknown>): void {
+  for (const name of tool.require ?? []) {
+    if (blank(args[name])) throw new ArgumentRejected(`"${name}" is required and cannot be empty. Nothing was sent.`);
+  }
+  if (tool.idempotencyKey && !(typeof args.request_id === 'string' && args.request_id.trim().length >= 8)) {
+    throw new ArgumentRejected('"request_id" is required: a text of at least 8 characters, new for each piece the person confirms and the same on every retry of it. Nothing was sent.');
+  }
+}
+
 /** Only declared arguments survive; `omit`ted ones are dropped even if the model sends them. */
 export function prepare(tool: ApiTool, args: Record<string, unknown>): {path: string; query: URLSearchParams; body?: Record<string, unknown>} {
   const known = (name: string) => args[name] !== undefined && args[name] !== null && !tool.omit.includes(name);
@@ -87,11 +109,36 @@ export function prepare(tool: ApiTool, args: Record<string, unknown>): {path: st
   return {path, query, body};
 }
 
+/**
+ * How the body travels: JSON, or multipart for a tool with files. Built once per
+ * call, so a rejected file never reaches the network and the retry after a 401
+ * sends the same body.
+ *
+ * The Idempotency-Key is derived from the user key and the caller's
+ * `request_id`, never from the content: repeating a call replays the order, and
+ * two identical pieces that the person asked for stay two.
+ */
+function encode(tool: ApiTool, body: Record<string, unknown> | undefined, userKey: string, requestId: unknown): {body?: string | FormData; headers: Record<string, string>} {
+  const headers: Record<string, string> = {};
+  if (tool.idempotencyKey) headers['idempotency-key'] = digest(userKey, String(requestId).trim());
+  if (!body) return {headers};
+  if (tool.files) return {body: formData(body, tool.files), headers};
+  headers['content-type'] = 'application/json';
+  return {body: JSON.stringify(body), headers};
+}
+
+function timedOut(tool: ApiTool): string {
+  const check = tool.idempotencyKey ? ' The request may have been received: send it again with the SAME request_id and the same content, which returns the existing order instead of creating another.' : '';
+  return JSON.stringify({error: `The One Platform API did not respond in time.${check}`});
+}
+
 export async function callApi(tool: ApiTool, args: Record<string, unknown>, credentials: Credentials | undefined, deps: ApiDeps): Promise<CallResult> {
   if (!credentials) throw new MissingCredentials();
+  demand(tool, args);
   const prepared = prepare(tool, args);
-  const started = Date.now();
   const {appKey, userKey} = credentials;
+  const payload = encode(tool, prepared.body, userKey, args.request_id);
+  const started = Date.now();
   const url = `${deps.apiBase}${prepared.path.replace(/^\/api\/v1/, '')}${prepared.query.size ? `?${prepared.query}` : ''}`;
 
   const send = async (): Promise<CallResult> => {
@@ -99,18 +146,17 @@ export async function callApi(tool: ApiTool, args: Record<string, unknown>, cred
     if (!user.ok) return {status: user.status, body: user.body, truncated: false};
     const app = await deps.broker.appToken(appKey);
     if (!app.ok) return {status: app.status, body: app.body, truncated: false};
-    const headers: Record<string, string> = {authorization: `Bearer ${app.token}`, 'x-user-token': user.token, accept: 'application/json'};
-    if (prepared.body) headers['content-type'] = 'application/json';
+    const headers: Record<string, string> = {...payload.headers, authorization: `Bearer ${app.token}`, 'x-user-token': user.token, accept: 'application/json'};
     try {
       const response = await deps.fetch(url, {
         method: tool.method,
         headers,
-        body: prepared.body ? JSON.stringify(prepared.body) : undefined,
-        signal: AbortSignal.timeout(deps.timeoutMs ?? 15_000),
+        body: payload.body,
+        signal: AbortSignal.timeout(deps.timeoutMs ?? (tool.files ? UPLOAD_TIMEOUT_MS : DEFAULT_TIMEOUT_MS)),
       });
       return {status: response.status, body: await response.text(), truncated: false};
     } catch {
-      return {status: 504, body: JSON.stringify({error: 'The One Platform API did not respond in time.'}), truncated: false};
+      return {status: 504, body: timedOut(tool), truncated: false};
     }
   };
 
@@ -139,4 +185,4 @@ export async function callApi(tool: ApiTool, args: Record<string, unknown>, cred
   return {status: result.status, body: cut.text, truncated: cut.truncated};
 }
 
-export {PathRejected};
+export {PathRejected, UploadRejected};

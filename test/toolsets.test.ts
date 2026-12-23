@@ -148,7 +148,8 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
       'archiveSubscriptionPlan', 'assignTask', 'bookAppointment', 'cancelAppointment', 'cancelMerchantSubscription', 'cancelPaymentLink',
       'cancelSocialPost', 'cancelTerminalRequest', 'checkWebsiteBlogProvisioning', 'completeAppointment', 'createBookingLink', 'createContentTarget',
       'createCoupon', 'createCustomer', 'createMyIntakeLink', 'createPaymentLink', 'createProspectingProspect', 'createSelfServiceBlog',
-      'createSocialPost', 'createSubscriptionInvitation', 'createSubscriptionPlan', 'createSubtask', 'createTask', 'createTerminalRequest',
+      // createStudioOrder (oneplatform-mcp#27, decisión del dueño): el pedido no cobra al crearse; se cobra al entregar.
+      'createSocialPost', 'createStudioOrder', 'createSubscriptionInvitation', 'createSubscriptionPlan', 'createSubtask', 'createTask', 'createTerminalRequest',
       'delegateWebsiteDomain', 'importProspectingProspects', 'importWebsiteDirectoryListings', 'installCatalogTemplate', 'publishSubscriptionPlan',
       'reassignAppointment', 'registerEmbedDomain', 'removeEmbedDomain', 'rescheduleAppointment', 'rescheduleSocialPost', 'searchKnowledge',
       'setAgentBudget', 'setAgentWebsites', 'stopAgentRun', 'submitSocialPost', 'updateAgent', 'updateBranch', 'updateCoupon', 'updateCustomer',
@@ -223,10 +224,10 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
       expect(tool.bodyParams).not.toContain('rotate');
     }
   });
-  it('quedan fuera publicar ya, pagar, encargar piezas, enviar la solicitud de terminal, aprobar y borrar', () => {
+  it('quedan fuera publicar ya, pagar, enviar la solicitud de terminal, aprobar y borrar', () => {
     const names = new Set(API_TOOLS.map((t) => t.name));
     for (const excluded of ['publishSocialPostNow', 'approveSocialPost', 'replySocialComment', 'resolveSocialTarget', 'reassignSocialTargetPayer',
-      'deleteSocialPost', 'createStudioOrder', 'payStudioDebt', 'createStudioPresenter', 'deleteStudioPresenter', 'submitTerminalRequest',
+      'deleteSocialPost', 'payStudioDebt', 'createStudioPresenter', 'deleteStudioPresenter', 'submitTerminalRequest',
       'createCouponBatch', 'createMyStoreCoupon', 'redeemBalanceCoupon', 'createKnowledgeSource', 'reindexKnowledgeSource', 'deleteKnowledgeSource', 'updateKnowledgeSync', 'reserveCoupon', 'validateCoupon', 'confirmCouponRedemption', 'releaseCouponRedemption',
       'deleteTask', 'deleteTaskAttachment', 'quoteCashOutPayout', 'requestCashOutPayout']) {
       expect(names.has(excluded)).toBe(false);

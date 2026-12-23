@@ -102,6 +102,49 @@ export function sensitiveKeys(schema, out = new Set()) {
   return out;
 }
 
+/** Decoded size of all the files of one multipart call, and the only bound the manifest cannot raise. */
+export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+
+const isBinary = (schema) => [schema, schema?.items, ...(schema?.anyOf ?? []), ...(schema?.anyOf ?? []).map((s) => s.items)]
+  .some((s) => s?.contentMediaType === 'application/octet-stream' || s?.format === 'binary');
+
+/**
+ * The request body of an operation. A multipart one is only exposed when the
+ * manifest names each of its file fields in `files` (oneplatform-mcp#27): those
+ * become a list of base64 strings, never a URL.
+ */
+export function requestBody(spec, entry, op, errors) {
+  const content = op.requestBody?.content ?? {};
+  const schema = deref(spec, content['application/json']?.schema ?? content['multipart/form-data']?.schema);
+  const files = entry.files ?? {};
+  if (!content['multipart/form-data']) {
+    if (entry.files) errors.push(`${entry.operationId}: files declared but the operation is not multipart`);
+    return schema;
+  }
+  if (!entry.files) errors.push(`${entry.operationId}: multipart operation without files in the manifest`);
+  const properties = {...schema?.properties};
+  for (const [name, property] of Object.entries(properties)) {
+    if (!isBinary(property)) continue;
+    const rule = files[name];
+    if (!rule) {
+      errors.push(`${entry.operationId}: file field "${name}" is not declared in files`);
+      continue;
+    }
+    if (!(rule.maxTotalBytes <= MAX_UPLOAD_BYTES)) errors.push(`${entry.operationId}: files "${name}" must be bounded to ${MAX_UPLOAD_BYTES} bytes or less`);
+    properties[name] = {
+      type: 'array',
+      minItems: 1,
+      maxItems: rule.maxItems,
+      items: {type: 'string', contentEncoding: 'base64'},
+      description: `${property.description ?? name}. Each one is the file content as base64 text (JPEG, PNG or WebP), never a URL or a path; ${rule.maxTotalBytes / (1024 * 1024)} MB in total.`,
+    };
+  }
+  for (const name of Object.keys(files)) {
+    if (!isBinary(schema?.properties?.[name])) errors.push(`${entry.operationId}: files "${name}" is not a file field of the operation`);
+  }
+  return {...schema, properties};
+}
+
 export const TOOLSETS = ['account', 'payments', 'payouts', 'subscriptions', 'terminal', 'invoicing', 'shipping', 'sites', 'analytics', 'email', 'domains', 'telemetry', 'sales', 'agents', 'scheduling', 'social', 'tasks', 'studio', 'prospecting', 'coupons', 'data'];
 
 /**
@@ -142,6 +185,22 @@ export function leadParagraph(description, cap = 600) {
   const text = kept.join('\n\n');
   return text.slice(0, cap);
 }
+
+/** A `require`d field stops being nullable in the tool schema. */
+function notNull(schema) {
+  const {anyOf, ...rest} = schema;
+  if (!anyOf) return schema;
+  const options = anyOf.filter((option) => option.type !== 'null');
+  return options.length === 1 ? {...rest, ...options[0]} : {...rest, anyOf: options};
+}
+
+const REQUEST_ID = {
+  type: 'string',
+  minLength: 8,
+  maxLength: 128,
+  description: 'An id you make up for one piece the person confirmed (a UUID is fine). Send the SAME one on every retry of that piece.',
+};
+const REQUEST_ID_NOTE = 'Retries: after a timeout or an error, send the call again with the SAME request_id and the same content; it returns the existing order instead of ordering (and charging) a second one. Use a new request_id only for a new piece the person asked for. The same request_id with different content answers 409.';
 
 export function buildTools(spec, manifest, denylist) {
   const ops = indexOperations(spec);
@@ -185,12 +244,17 @@ export function buildTools(spec, manifest, denylist) {
       add(param.name, schema, param.required === true || param.in === 'path', param.in);
     }
     const bodyParams = [];
-    const bodySchema = deref(spec, found.op.requestBody?.content?.['application/json']?.schema);
+    const bodySchema = requestBody(spec, entry, found.op, errors);
+    // `require`: fields the API leaves optional and the MCP does not (e.g. the confirmed price).
+    const demanded = new Set([...(bodySchema?.required ?? []), ...(entry.require ?? [])]);
     if (bodySchema) {
       for (const [name, schema] of Object.entries(bodySchema.properties ?? {})) {
         if (!omit.includes(name)) bodyParams.push(name);
-        add(name, schema, (bodySchema.required ?? []).includes(name), 'body');
+        add(name, schema, demanded.has(name), 'body');
       }
+    }
+    for (const name of entry.require ?? []) {
+      if (!bodyParams.includes(name)) errors.push(`${entry.operationId}: require "${name}" is not a body field of the operation`);
     }
     for (const name of omit) {
       if (!bodySchema?.properties?.[name] && !queryParams.includes(name)) errors.push(`${entry.operationId}: omit "${name}" is not a field of the operation`);
@@ -203,10 +267,15 @@ export function buildTools(spec, manifest, denylist) {
         if (!redact.includes(key) && !reviewed.includes(key)) errors.push(`${entry.operationId}: response key "${key}" looks sensitive; add it to redact[] or to reviewedResponseKeys`);
       }
     }
+    for (const name of entry.require ?? []) {
+      if (properties[name]) properties[name] = notNull(properties[name]);
+    }
+    if (entry.idempotencyKey) add('request_id', REQUEST_ID, true, 'idempotency');
     const summary = String(found.op.summary ?? entry.operationId).trim();
     const detail = leadParagraph(found.op.description);
     const notes = [];
     if (entry.note) notes.push(entry.note.trim());
+    if (entry.idempotencyKey) notes.push(REQUEST_ID_NOTE);
     if (found.path.includes('{businessId}')) notes.push('Get the businessId with listBusinessesForUser before calling this tool.');
     notes.push('A 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.');
     if (!entry.readOnly) notes.push('Writes to the account: confirm with the person before running it.');
@@ -225,6 +294,9 @@ export function buildTools(spec, manifest, denylist) {
       // Only present when some array query parameter declares explode: false, so
       // the generated file does not grow a key that is empty on every tool.
       ...(Object.keys(queryDelimiters).length ? {queryDelimiters} : {}),
+      ...(entry.files ? {files: entry.files} : {}),
+      ...(entry.require ? {require: entry.require} : {}),
+      ...(entry.idempotencyKey ? {idempotencyKey: true} : {}),
       description: [summary, detail, ...notes].filter(Boolean).join('\n\n'),
       inputSchema: {type: 'object', properties, required: [...required], additionalProperties: false},
     });
@@ -249,6 +321,12 @@ export interface ApiTool {
   pathPatterns: Record<string, string>;
   /** Array query parameters that declare explode: false, with the delimiter that joins their values. Absent = every array is sent repeated (?a=1&a=2). */
   queryDelimiters?: Record<string, string>;
+  /** Multipart tool: the fields that travel as files (base64 in the arguments), with their bounds. */
+  files?: Record<string, {maxItems: number; maxTotalBytes: number}>;
+  /** Body fields this server demands although the API leaves them optional. */
+  require?: string[];
+  /** The tool takes a request_id argument; the server derives the Idempotency-Key from it and the user key. */
+  idempotencyKey?: boolean;
   description: string;
   inputSchema: {type: 'object'; properties: Record<string, unknown>; required: string[]; additionalProperties: false};
 }
