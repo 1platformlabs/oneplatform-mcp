@@ -80,12 +80,36 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
     expect(cod.method).toBe('POST');
     expect(cod.bodyParams).toEqual(expect.arrayContaining(['branch_id', 'dropoff', 'weight_grams', 'cod_amount']));
   });
-  it('sitios de contenido (SCM-10): el toolset sites lee módulos, referidos, páginas, tema, condiciones, fichas y reportes, y sólo escribe importando fichas', () => {
+  it('sitios de contenido (SCM-10): el toolset sites lee módulos, referidos, páginas, tema, condiciones, fichas y reportes, y sólo escribe lo revisado', () => {
     const siteTools = API_TOOLS.filter((t) => t.toolset === 'sites');
     const content = ['getWebsiteContentReadiness', 'getWebsiteListing', 'getWebsiteModules', 'getWebsiteReferralStats', 'getWebsiteTheme',
       'listWebsiteDirectoryListings', 'listWebsiteDirectoryReports', 'listWebsitePages', 'listWebsiteReferrals'];
     for (const name of content) expect(siteTools.find((t) => t.name === name)?.readOnly, name).toBe(true);
-    expect(siteTools.filter((t) => !t.readOnly).map((t) => t.name)).toEqual(['importWebsiteDirectoryListings']);
+    expect(siteTools.filter((t) => !t.readOnly).map((t) => t.name).sort()).toEqual(['checkWebsiteBlogProvisioning', 'createSelfServiceBlog',
+      'delegateWebsiteDomain', 'importWebsiteDirectoryListings', 'updateWebsiteDirectoryStructure']);
+  });
+  it('mcp-sitios-de-contenido: delegar no acepta nameservers y la estructura no puede tocar otra cosa', () => {
+    const delegate = API_TOOLS.find((t) => t.name === 'delegateWebsiteDomain')!;
+    expect(Object.keys(delegate.inputSchema.properties)).toEqual(['website_id']);
+    expect(delegate.description).toMatch(/e-mail/);
+    const structure = API_TOOLS.find((t) => t.name === 'updateWebsiteDirectoryStructure')!;
+    expect([...structure.bodyParams].sort()).toEqual(['categories', 'fields', 'sources']);
+    expect(structure.inputSchema.required).toEqual(['website_id']);
+    for (const list of structure.bodyParams) expect((structure.inputSchema.properties[list] as {default?: unknown}).default ?? null, list).toBeNull();
+    expect(API_TOOLS.some((t) => t.name === 'setDomainNameservers')).toBe(false);
+    const spec = {paths: {'/api/v1/domains/{domain_id}/nameservers': {put: {operationId: 'setDomainNameservers', responses: {}}}}};
+    expect(buildTools(spec, {tools: [{operationId: 'setDomainNameservers', readOnly: false, toolset: 'domains'}]}, denylist).errors.join()).toMatch(/denylist/);
+  });
+  it('mcp-sitios-de-contenido: el alta de un sitio no devuelve sus tokens', () => {
+    expect(API_TOOLS.find((t) => t.name === 'createSelfServiceBlog')!.redact).toEqual(['token', 'token_expiry', 'refresh_token_created_at']);
+  });
+  it('mcp-sitios-de-contenido: poner un agente a cargo avisa del gasto, y correrlo, crearlo a mano o borrar queda fuera', () => {
+    expect(API_TOOLS.find((t) => t.name === 'setAgentBudget')!.description).toMatch(/AUTHORIZES SPENDING/);
+    expect(API_TOOLS.find((t) => t.name === 'installCatalogTemplate')!.description).toMatch(/born ACTIVE/);
+    for (const name of ['triggerAgentRun', 'createAgent', 'deleteAgent', 'updateContentTarget', 'deleteContentTarget']) {
+      expect(denylist.operationIds, name).toContain(name);
+      expect(API_TOOLS.some((t) => t.name === name), name).toBe(false);
+    }
   });
   it('importar fichas: la descripción y el esquema obligan a previsualizar (dry_run=true por defecto) antes de escribir y trae el tope de filas', () => {
     const tool = API_TOOLS.find((t) => t.name === 'importWebsiteDirectoryListings')!;
@@ -119,14 +143,17 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
   });
   it('las escrituras del manifiesto son exactamente las revisadas (ninguna factura ni mueve dinero; la única que cobra en el acto es searchKnowledge, con su precio en la descripción)', () => {
     expect(API_TOOLS.filter((t) => !t.readOnly).map((t) => t.name).sort()).toEqual([
-      'archiveSubscriptionPlan', 'assignTask', 'bookAppointment', 'cancelAppointment', 'cancelMerchantSubscription',
-      'cancelPaymentLink', 'cancelSocialPost', 'cancelTerminalRequest', 'completeAppointment', 'createBookingLink',
-      'createCoupon', 'createCustomer', 'createMyIntakeLink', 'createPaymentLink', 'createProspectingProspect', 'createSocialPost', 'createSubscriptionInvitation',
-      'createSubscriptionPlan', 'createSubtask', 'createTask', 'createTerminalRequest', 'importProspectingProspects', 'importWebsiteDirectoryListings', 'publishSubscriptionPlan',
-      // dominios-para-cobro-embebido: pedir el alta o la baja de un dominio abre una solicitud al equipo; no cobra ni mueve dinero.
-      'reassignAppointment', 'registerEmbedDomain', 'removeEmbedDomain', 'rescheduleAppointment', 'rescheduleSocialPost', 'searchKnowledge', 'stopAgentRun', 'submitSocialPost',
-      'updateAgent', 'updateBranch', 'updateCoupon', 'updateCustomer', 'updateSocialPost', 'updateSubscriptionPlan', 'updateSubtaskStatus', 'updateTask',
-      'updateTelemetryIssue', 'updateTerminalRequest',
+      // registerEmbedDomain y removeEmbedDomain (dominios-para-cobro-embebido) abren una solicitud al equipo; no cobran ni mueven dinero.
+      // installCatalogTemplate y setAgentBudget (mcp-sitios-de-contenido) autorizan un tope de gasto, no cobran: su descripción lo dice.
+      'archiveSubscriptionPlan', 'assignTask', 'bookAppointment', 'cancelAppointment', 'cancelMerchantSubscription', 'cancelPaymentLink',
+      'cancelSocialPost', 'cancelTerminalRequest', 'checkWebsiteBlogProvisioning', 'completeAppointment', 'createBookingLink', 'createContentTarget',
+      'createCoupon', 'createCustomer', 'createMyIntakeLink', 'createPaymentLink', 'createProspectingProspect', 'createSelfServiceBlog',
+      'createSocialPost', 'createSubscriptionInvitation', 'createSubscriptionPlan', 'createSubtask', 'createTask', 'createTerminalRequest',
+      'delegateWebsiteDomain', 'importProspectingProspects', 'importWebsiteDirectoryListings', 'installCatalogTemplate', 'publishSubscriptionPlan',
+      'reassignAppointment', 'registerEmbedDomain', 'removeEmbedDomain', 'rescheduleAppointment', 'rescheduleSocialPost', 'searchKnowledge',
+      'setAgentBudget', 'setAgentWebsites', 'stopAgentRun', 'submitSocialPost', 'updateAgent', 'updateBranch', 'updateCoupon', 'updateCustomer',
+      'updateSocialPost', 'updateSubscriptionPlan', 'updateSubtaskStatus', 'updateTask', 'updateTelemetryIssue', 'updateTerminalRequest',
+      'updateWebsiteDirectoryStructure',
     ]);
   });
   it('cupones: las rutas de máquina, el canje de saldo y el protocolo de canje están en la denylist', () => {
