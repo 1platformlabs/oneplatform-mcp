@@ -11186,7 +11186,7 @@ export const API_TOOLS: ApiTool[] = [
       "display_name"
     ],
     "pathPatterns": {},
-    "description": "Create an agent from a catalog template, switched on\n\nCreate an agent from a template with the template's own tools, cadence, iteration ceiling and tier already applied, optionally assigning its sites and its spending cap in the same call.\n\nThe agent is born ACTIVE with the template's cadence, and each run may charge the balance up to its budget. Without `monthly_budget_usd` it only proposes. Agree with the person on the sites, the cadence and the budget before installing, and check listAgents so you do not install a second copy.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "description": "Create an agent from a catalog template, switched on\n\nCreate an agent from a template with the template's own tools, cadence, iteration ceiling and tier already applied, optionally assigning its sites and its spending cap in the same call.\n\nThe agent is born ACTIVE with the template's cadence, and every run charges its reasoning to the balance, even without `monthly_budget_usd`, when it only proposes. `schedule: \"\"` installs it without a cadence, so it never runs by itself. Agree with the person on the sites, the cadence and the budget before installing, and check listAgents so you do not install a second copy.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -11307,7 +11307,7 @@ export const API_TOOLS: ApiTool[] = [
       "limit_usd"
     ],
     "pathPatterns": {},
-    "description": "Set the agent's spend ceiling for the current cycle\n\nSets the ceiling the SERVER enforces for this cycle. The agent cannot raise it, and it is checked before each iteration rather than counted afterwards. Lowering it below what is already consumed puts the agent into `proposing` mode immediately; it does not claw anything back.\n\nThis AUTHORIZES SPENDING from the balance: use only the exact amount in USD the person said, never one you suggest and apply yourself. Zero makes the agent propose without spending.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "description": "Set the agent's spend ceiling for the current cycle\n\nSets the ceiling the SERVER enforces for this cycle. The agent cannot raise it, and it is checked before each iteration rather than counted afterwards. Lowering it below what is already consumed puts the agent into `proposing` mode immediately; it does not claw anything back.\n\nThis AUTHORIZES SPENDING from the balance: use only the exact amount in USD the person said, never one you suggest and apply yourself. With zero the agent only proposes, but each run still charges its reasoning.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
     "inputSchema": {
       "type": "object",
       "properties": {

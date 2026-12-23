@@ -1105,13 +1105,13 @@
       "operationId": "installCatalogTemplate",
       "readOnly": false,
       "toolset": "agents",
-      "note": "The agent is born ACTIVE with the template's cadence, and each run may charge the balance up to its budget. Without `monthly_budget_usd` it only proposes. Agree with the person on the sites, the cadence and the budget before installing, and check listAgents so you do not install a second copy."
+      "note": "The agent is born ACTIVE with the template's cadence, and every run charges its reasoning to the balance, even without `monthly_budget_usd`, when it only proposes. `schedule: \"\"` installs it without a cadence, so it never runs by itself. Agree with the person on the sites, the cadence and the budget before installing, and check listAgents so you do not install a second copy."
     },
     {
       "operationId": "setAgentBudget",
       "readOnly": false,
       "toolset": "agents",
-      "note": "This AUTHORIZES SPENDING from the balance: use only the exact amount in USD the person said, never one you suggest and apply yourself. Zero makes the agent propose without spending."
+      "note": "This AUTHORIZES SPENDING from the balance: use only the exact amount in USD the person said, never one you suggest and apply yourself. With zero the agent only proposes, but each run still charges its reasoning."
     },
     {
       "operationId": "getAgentWebsites",
