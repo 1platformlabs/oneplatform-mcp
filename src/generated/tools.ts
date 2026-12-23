@@ -10913,5 +10913,673 @@ export const API_TOOLS: ApiTool[] = [
       ],
       "additionalProperties": false
     }
+  },
+  {
+    "name": "createSelfServiceBlog",
+    "method": "POST",
+    "path": "/api/v1/users/websites/blogs",
+    "readOnly": false,
+    "toolset": "sites",
+    "omit": [],
+    "redact": [
+      "token",
+      "token_expiry",
+      "refresh_token_created_at"
+    ],
+    "pathParams": [],
+    "queryParams": [],
+    "bodyParams": [
+      "domain",
+      "language",
+      "brand_name",
+      "store_url",
+      "region",
+      "directory"
+    ],
+    "pathPatterns": {},
+    "description": "Create a blog on one of your domains\n\nCreates a blog on the APEX of one of your active domains (not a subdomain, not a mail-only domain): the site is born published, in the chosen language, with three categories, the blog's name as its home title and, when you give your store's address, a call to action that opens it. With `directory` it is born as a directory: the same site with a directory switched on and first on the home. Its domain's network (DNS, edge, serving) is set up after this answer; follow it in `provisioning`.\n\nCreates and PUBLISHES a content site (a blog or a directory) on a domain the user already owns; it never buys one (find it with listDomains). Confirm the name, the domain, the language and, for a directory, its address (`base`), which can never change once a listing is published. It can end with the domain still to be pointed: read getWebsiteBlogProvisioning next.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "domain": {
+          "type": "string",
+          "maxLength": 253,
+          "minLength": 3,
+          "description": "One of your active domains, the domain itself (no subdomain). Normalised before use."
+        },
+        "language": {
+          "type": "string",
+          "enum": [
+            "es",
+            "en"
+          ],
+          "description": "The blog's language: its starter content and its pages are written in it."
+        },
+        "brand_name": {
+          "type": "string",
+          "maxLength": 120,
+          "minLength": 1,
+          "description": "The blog's name, plain text. It is the home title."
+        },
+        "store_url": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 500
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Your store's address (`https://`, no user or password in it); the blog's call to action opens it. Leave it out for a site without a store: it has no call to action."
+        },
+        "region": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Country of the site's readers (two uppercase letters). Its content plans analyse that country's searches."
+        },
+        "directory": {
+          "anyOf": [
+            {
+              "properties": {
+                "base": {
+                  "type": "string",
+                  "description": "First part of every address of the directory."
+                },
+                "singular": {
+                  "type": "string",
+                  "description": "What one listing is called."
+                },
+                "plural": {
+                  "type": "string",
+                  "description": "What several are called."
+                }
+              },
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "base",
+                "singular",
+                "plural"
+              ],
+              "description": "What a new directory needs to exist; the rest is configured afterwards."
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Create it as a directory: the same site with its directory switched on and first on the home."
+        }
+      },
+      "required": [
+        "domain",
+        "language",
+        "brand_name"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "getWebsiteBlogProvisioning",
+    "method": "GET",
+    "path": "/api/v1/users/websites/{website_id}/blog/provisioning",
+    "readOnly": true,
+    "toolset": "sites",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "website_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "Read the state of the blog's domain (owner)\n\nThe three layers between the blog and its domain — `dns`, `edge`, `serving` — as machine codes the panel translates, plus whether a check is running.\n\nSays what is missing for the site to open on its domain. `dns.action_code: delegate_nameservers` = the domain does not point here yet: delegateWebsiteDomain does it for a domain bought here; for one registered elsewhere, tell the person to set `nameservers` at their registrar.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "website_id": {
+          "type": "string",
+          "description": "Website ID (the blog's row)"
+        }
+      },
+      "required": [
+        "website_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "checkWebsiteBlogProvisioning",
+    "method": "POST",
+    "path": "/api/v1/users/websites/{website_id}/blog/provisioning",
+    "readOnly": false,
+    "toolset": "sites",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "website_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "Check the blog's domain again (owner)\n\nRuns the blog's domain checks now (DNS, edge, serving) and answers the state they left. At most once a minute per blog. When the domain serves the blog, the blog's row becomes `active`. A check already running elsewhere is not repeated: the answer carries `in_progress: true`.\n\nAt most once a minute per site. A domain that was just pointed can take from minutes to 48 hours: do not poll in a loop.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "website_id": {
+          "type": "string",
+          "description": "Website ID (the blog's row)"
+        }
+      },
+      "required": [
+        "website_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "delegateWebsiteDomain",
+    "method": "POST",
+    "path": "/api/v1/users/websites/{website_id}/blog/delegation",
+    "readOnly": false,
+    "toolset": "sites",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "website_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "Point the site's domain at the platform (owner)\n\nFor a domain bought here whose site waits with `action_code: delegate_nameservers`: sends the domain the nameservers that check asked for. You cannot choose others. DNS records kept at the domain's previous nameservers (e-mail included) stop applying. Afterwards check the domain again: the change can take from minutes to 48 hours.\n\nTell the person first that e-mail and any other DNS record kept at the domain's current nameservers stop applying. `previous_nameservers` is what it used before (empty = the default ones). Then run checkWebsiteBlogProvisioning.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "website_id": {
+          "type": "string",
+          "description": "Website ID (the blog's row)"
+        }
+      },
+      "required": [
+        "website_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "updateWebsiteDirectoryStructure",
+    "method": "PATCH",
+    "path": "/api/v1/users/websites/{website_id}/directory/structure",
+    "readOnly": false,
+    "toolset": "sites",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "website_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [
+      "categories",
+      "fields",
+      "sources"
+    ],
+    "pathPatterns": {},
+    "description": "Set the categories, fields and sources of a directory (owner)\n\nOnly these three lists: it cannot switch the directory on or off, change its address or names, nor touch ads or the store. Each list you send replaces the current one whole, so read it first and send every item you want to keep; the lists you leave out stay as they are. A category, field or source that listings still use cannot be removed (409 `site_directory_in_use`). It shows on the site within two minutes.\n\nRead getWebsiteModules first: a list you send REPLACES the stored one, so include every item to keep, with its same `id` or `key`. Show the person the resulting lists before writing.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "website_id": {
+          "type": "string",
+          "description": "Website ID (the site's row in your websites)."
+        },
+        "categories": {
+          "anyOf": [
+            {
+              "items": {
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "maxLength": 40,
+                    "minLength": 1,
+                    "description": "Stable id; it is part of the address."
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 60,
+                    "minLength": 1,
+                    "description": "Visible name."
+                  }
+                },
+                "type": "object",
+                "required": [
+                  "id",
+                  "name"
+                ]
+              },
+              "type": "array",
+              "maxItems": 40
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The complete list of categories, replacing the current one. Absent or null = unchanged."
+        },
+        "fields": {
+          "anyOf": [
+            {
+              "items": {
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "description": "Stable id of the field; never changes when the label does."
+                  },
+                  "label": {
+                    "type": "string",
+                    "maxLength": 60,
+                    "minLength": 1,
+                    "description": "Visible name."
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "text",
+                      "boolean",
+                      "list"
+                    ],
+                    "description": "What a listing stores in it.",
+                    "default": "text"
+                  },
+                  "required": {
+                    "type": "boolean",
+                    "description": "A listing without it cannot be complete.",
+                    "default": false
+                  }
+                },
+                "type": "object",
+                "required": [
+                  "key",
+                  "label"
+                ]
+              },
+              "type": "array",
+              "maxItems": 20
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The complete list of custom fields, replacing the current one. Absent or null = unchanged."
+        },
+        "sources": {
+          "anyOf": [
+            {
+              "items": {
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "maxLength": 40,
+                    "minLength": 1,
+                    "description": "Stable id the facts point to."
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "minLength": 1,
+                    "description": "Name shown to readers."
+                  },
+                  "url": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Where the source lives (`https://`)."
+                  },
+                  "note": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 300
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Attribution note the source asks for."
+                  }
+                },
+                "type": "object",
+                "required": [
+                  "id",
+                  "name"
+                ]
+              },
+              "type": "array",
+              "maxItems": 10
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The complete list of data sources, replacing the current one. Absent or null = unchanged."
+        }
+      },
+      "required": [
+        "website_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "installCatalogTemplate",
+    "method": "POST",
+    "path": "/api/v1/agents/catalog/{slug}/install",
+    "readOnly": false,
+    "toolset": "agents",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "slug"
+    ],
+    "queryParams": [],
+    "bodyParams": [
+      "name",
+      "description",
+      "website_ids",
+      "monthly_budget_usd",
+      "schedule",
+      "model_tier",
+      "is_active",
+      "display_name"
+    ],
+    "pathPatterns": {},
+    "description": "Create an agent from a catalog template, switched on\n\nCreate an agent from a template with the template's own tools, cadence, iteration ceiling and tier already applied, optionally assigning its sites and its spending cap in the same call.\n\nThe agent is born ACTIVE with the template's cadence, and every run charges its reasoning to the balance, even without `monthly_budget_usd`, when it only proposes. `schedule: \"\"` installs it without a cadence, so it never runs by itself. Agree with the person on the sites, the cadence and the budget before installing, and check listAgents so you do not install a second copy.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "Template slug"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 200
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Display name. Absent falls back to the template's own name."
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 1000
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What this copy does. Absent falls back to the template's description."
+        },
+        "website_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "maxItems": 100,
+          "description": "Sites this agent is in charge of. Assigned in the same call because an agent of this kind with no site is inert, and leaving the assignment to a second request is what makes half-made agents."
+        },
+        "monthly_budget_usd": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "decimal",
+              "description": "Decimal monetary value as string (preserves precision over the wire)."
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Spend ceiling per cycle in USD. Absent is NOT unlimited: the agent is created in proposal mode, which is the fail-safe reading."
+        },
+        "schedule": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Cron expression. `null` (the default) adopts the template's own cadence — which is what 'born switched on' means here. An EMPTY string is the explicit 'no cadence', and is the only way to create one that never runs by itself."
+        },
+        "model_tier": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "fast",
+                "standard",
+                "advanced"
+              ],
+              "description": "Neutral capacity tier an agent runs on (D-14, D-46, AGT-19 CA-3/CA-4).\n\nReplaces the previous ``AllowedModel`` enum, whose members were COMMERCIAL\nMODEL IDENTIFIERS living in the domain model and — through\n``AgentResponse.model`` — travelling all the way to the client, which the\necosystem's brand rule forbids outright.\n\nThe tier is a level of indirection, not a rename. It resolves to\n``(provider, model identifier, output ceiling)`` in the PROTECTED ``models``\nnamespace of ``PlatformSettings`` (D-52), so repointing a tier at a different\nengine is a configuration edit that touches neither the domain, nor the API\ncontract, nor a single price key — the tariffs are keyed by tier for exactly\nthat reason (AGT-19 CA-8)."
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Overrides the template's own tier. Absent uses the template's."
+        },
+        "is_active": {
+          "type": "boolean",
+          "description": "Born active by default — the whole point of this route.",
+          "default": true
+        },
+        "display_name": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 80
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Conversational templates only: the name the agent introduces itself with. Absent or empty uses the template's default. No line breaks or control characters."
+        }
+      },
+      "required": [
+        "slug"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "setAgentBudget",
+    "method": "PUT",
+    "path": "/api/v1/agents/{agent_id}/budget",
+    "readOnly": false,
+    "toolset": "agents",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "agent_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [
+      "limit_usd"
+    ],
+    "pathPatterns": {},
+    "description": "Set the agent's spend ceiling for the current cycle\n\nSets the ceiling the SERVER enforces for this cycle. The agent cannot raise it, and it is checked before each iteration rather than counted afterwards. Lowering it below what is already consumed puts the agent into `proposing` mode immediately; it does not claw anything back.\n\nThis AUTHORIZES SPENDING from the balance: use only the exact amount in USD the person said, never one you suggest and apply yourself. With zero the agent only proposes, but each run still charges its reasoning.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "agent_id": {
+          "type": "string",
+          "description": "Agent ID"
+        },
+        "limit_usd": {
+          "type": "string",
+          "format": "decimal",
+          "description": "Ceiling in USD for the current cycle. Zero means the agent proposes without spending."
+        }
+      },
+      "required": [
+        "agent_id",
+        "limit_usd"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "getAgentWebsites",
+    "method": "GET",
+    "path": "/api/v1/agents/{agent_id}/websites",
+    "readOnly": true,
+    "toolset": "agents",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "agent_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "Read which sites the agent is in charge of\n\nReturns the sites this agent watches. An agent with no sites assigned watches **none** — the list is not a filter over everything the owner has, it is the whole scope of what the agent may touch.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "agent_id": {
+          "type": "string",
+          "description": "Agent identifier"
+        }
+      },
+      "required": [
+        "agent_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "setAgentWebsites",
+    "method": "PUT",
+    "path": "/api/v1/agents/{agent_id}/websites",
+    "readOnly": false,
+    "toolset": "agents",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "agent_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [
+      "website_ids"
+    ],
+    "pathPatterns": {},
+    "description": "Set which sites the agent is in charge of\n\nReplaces the whole set of sites in one call. Every id must belong to the agent's owner; one that does not rejects the **entire** request with `404` and writes nothing, so a caller never has to work out which half of their change landed.\n\nReplaces the WHOLE set: read getAgentWebsites first and send every site to keep. The agent may publish on the sites assigned to it.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "agent_id": {
+          "type": "string",
+          "description": "Agent identifier"
+        },
+        "website_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "maxItems": 100,
+          "description": "The complete set of website ids this agent should watch. Sending the full set rather than a delta keeps 'assign' and 'unassign' one operation, so two clients editing at once cannot interleave into a list neither of them asked for."
+        }
+      },
+      "required": [
+        "agent_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "listContentTargets",
+    "method": "GET",
+    "path": "/api/v1/content/websites/{website_id}/targets",
+    "readOnly": true,
+    "toolset": "agents",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "website_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "Target keywords of a store site\n\nThe head keywords of one of the caller's store sites, oldest first, each with its last plan (`id` and `status`, or `null`) and `published_count`: how many long tails of that plan are really published. `suggested` keywords come from the competition analysis and wait for the owner to accept or dismiss them. On a content site, keywords the platform derived from the site's own searches come after yours, newest first, with origin `search` and `search`: the `query`, its `impressions`, `clicks` and `position` over 28 days up to `window_end`, and the `parent_keyword` it came from (`null` if you delete\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "website_id": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "One of the caller's store sites"
+        }
+      },
+      "required": [
+        "website_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "createContentTarget",
+    "method": "POST",
+    "path": "/api/v1/content/websites/{website_id}/targets",
+    "readOnly": false,
+    "toolset": "agents",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "website_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [
+      "keyword"
+    ],
+    "pathPatterns": {},
+    "description": "Add a target keyword to a store site\n\nAdds a head keyword the site should rank for; it is born `active` with origin `owner`. The keyword is compared in its normalised form, so the same keyword written differently is `content_target_duplicate`. Active and suggested keywords count against the site's maximum (`content_target_limit`); keywords derived from the site's searches do not. Adding one of those, even a discarded one, makes it yours. The keyword cannot be the name of one of the store's products (`content_seed_is_product`).\n\nAdding a keyword charges nothing by itself, but an agent with budget plans and writes articles from it, and those are charged.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "website_id": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "One of the caller's store sites"
+        },
+        "keyword": {
+          "type": "string",
+          "maxLength": 80,
+          "minLength": 2,
+          "description": "The head keyword the site should rank for (not a product name)"
+        }
+      },
+      "required": [
+        "website_id",
+        "keyword"
+      ],
+      "additionalProperties": false
+    }
   }
 ];
