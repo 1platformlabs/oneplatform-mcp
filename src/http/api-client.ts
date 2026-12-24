@@ -68,11 +68,18 @@ const blank = (value: unknown) => value === undefined || value === null || (type
 
 /**
  * The SDK does not validate arguments against the input schema, so what the MCP
- * demands and the API leaves optional (`require`, `request_id`) is checked here.
+ * demands and the API leaves optional (`require`, `request_id`) or accepts wider
+ * (`restrict`) is checked here, for stdio and HTTP alike.
  */
 export function demand(tool: ApiTool, args: Record<string, unknown>): void {
   for (const name of tool.require ?? []) {
     if (blank(args[name])) throw new ArgumentRejected(`"${name}" is required and cannot be empty. Nothing was sent.`);
+  }
+  for (const [name, allowed] of Object.entries(tool.restrict ?? {})) {
+    const value = args[name];
+    if (typeof value !== 'string' || !allowed.includes(value)) {
+      throw new ArgumentRejected(`"${name}" only accepts ${allowed.map((v) => `"${v}"`).join(' or ')} in this tool. Anything else is done by a person in the dashboard. Nothing was sent.`);
+    }
   }
   if (tool.idempotencyKey && !(typeof args.request_id === 'string' && args.request_id.trim().length >= 8)) {
     throw new ArgumentRejected('"request_id" is required: a text of at least 8 characters, new for each piece the person confirms and the same on every retry of it. Nothing was sent.');

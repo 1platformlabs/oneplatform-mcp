@@ -40,6 +40,20 @@ describe('IPA-05 hosted transport', () => {
   });
 });
 
+describe('oneplatform-mcp#58 el modo alojado aplica el mismo límite', () => {
+  const keys = {'x-oneplatform-app-key': 'ak-a', 'x-oneplatform-user-key': 'sk-a'};
+  const review = (status: string) => ({jsonrpc: '2.0', id: 2, method: 'tools/call', params: {name: 'reviewContentKeyword', arguments: {keyword_id: 'kw1', status}}});
+  it('aprobar se rechaza sin llamar al API y descartar pasa', async () => {
+    const {rpc, api} = await start();
+    const approved = await (await rpc(review('approved'), keys)).json();
+    expect(approved.result.isError).toBe(true);
+    expect(api.calls).toHaveLength(0);
+    const rejected = await (await rpc(review('rejected'), keys)).json();
+    expect(rejected.result.isError).toBeFalsy();
+    expect(JSON.parse(api.calls.find((c) => c.url.endsWith('/content/keywords/kw1'))!.body!)).toEqual({status: 'rejected'});
+  });
+});
+
 describe('T-18 hosted limits', () => {
   it('the 31st request in a minute from one IP is 429 before touching the API', async () => {
     const {rpc, api} = await start({ip: () => '203.0.113.7'});

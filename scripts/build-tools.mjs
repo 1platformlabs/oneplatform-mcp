@@ -10,6 +10,8 @@
  *    collision is an error, not a silent overwrite);
  *  - `$ref`s are inlined;
  *  - `omit` fields leave the schema;
+ *  - `restrict` leaves only some values of an enum field, and the client
+ *    refuses the rest before the network (oneplatform-mcp#58);
  *  - list operations get `limit` defaulting to 20;
  *  - an optional manifest `note` (e.g. the price of a tool that charges per
  *    call) is appended to the description, because the OpenAPI states THAT a
@@ -200,6 +202,30 @@ function notNull(schema) {
   return options.length === 1 ? {...rest, ...options[0]} : {...rest, anyOf: options};
 }
 
+/** The values an operation declares for a field, also when it is optional (`anyOf` with null). */
+const enumOf = (schema) => schema?.enum ?? (schema?.anyOf ?? []).find((option) => option.enum)?.enum;
+
+/**
+ * `restrict` (oneplatform-mcp#58): exposes only some values of an enum field.
+ * The tool publishes the narrowed enum and the client refuses anything else
+ * before the network, so an operation that both discards and approves can be
+ * exposed for discarding alone. The field becomes mandatory: leaving it out
+ * would hand the choice to the API's default. Returns why the rule is invalid.
+ */
+function restrictField(properties, required, name, allowed, isField) {
+  const declared = isField && properties[name] ? enumOf(properties[name]) : undefined;
+  if (!isField || !properties[name]) return `restrict "${name}" is not a body or query field of the tool`;
+  if (!declared) return `restrict "${name}" has no enum in the OpenAPI`;
+  if (!Array.isArray(allowed) || !allowed.length || !allowed.every((value) => declared.includes(value))) {
+    return `restrict "${name}" must be a non-empty list taken from ${declared.join(', ')}`;
+  }
+  properties[name] = {...notNull(properties[name]), enum: [...allowed]};
+  // The API's default may be a value the tool does not allow.
+  delete properties[name].default;
+  required.add(name);
+  return undefined;
+}
+
 const REQUEST_ID = {
   type: 'string',
   minLength: 8,
@@ -276,6 +302,10 @@ export function buildTools(spec, manifest, denylist) {
     for (const name of entry.require ?? []) {
       if (properties[name]) properties[name] = notNull(properties[name]);
     }
+    for (const [name, allowed] of Object.entries(entry.restrict ?? {})) {
+      const problem = restrictField(properties, required, name, allowed, bodyParams.includes(name) || queryParams.includes(name));
+      if (problem) errors.push(`${entry.operationId}: ${problem}`);
+    }
     if (entry.idempotencyKey) add('request_id', REQUEST_ID, true, 'idempotency');
     const summary = String(found.op.summary ?? entry.operationId).trim();
     const detail = leadParagraph(found.op.description);
@@ -302,6 +332,7 @@ export function buildTools(spec, manifest, denylist) {
       ...(Object.keys(queryDelimiters).length ? {queryDelimiters} : {}),
       ...(entry.files ? {files: entry.files} : {}),
       ...(entry.require ? {require: entry.require} : {}),
+      ...(entry.restrict ? {restrict: entry.restrict} : {}),
       ...(entry.idempotencyKey ? {idempotencyKey: true} : {}),
       description: [summary, detail, ...notes].filter(Boolean).join('\n\n'),
       inputSchema: {type: 'object', properties, required: [...required], additionalProperties: false},
@@ -331,6 +362,8 @@ export interface ApiTool {
   files?: Record<string, {maxItems: number; maxTotalBytes: number}>;
   /** Body fields this server demands although the API leaves them optional. */
   require?: string[];
+  /** The only values this server accepts for a field, although the API takes more. */
+  restrict?: Record<string, string[]>;
   /** The tool takes a request_id argument; the server derives the Idempotency-Key from it and the user key. */
   idempotencyKey?: boolean;
   description: string;
