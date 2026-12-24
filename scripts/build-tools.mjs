@@ -145,7 +145,7 @@ export function requestBody(spec, entry, op, errors) {
   return {...schema, properties};
 }
 
-export const TOOLSETS = ['account', 'payments', 'payouts', 'subscriptions', 'terminal', 'invoicing', 'shipping', 'sites', 'analytics', 'email', 'domains', 'telemetry', 'sales', 'agents', 'scheduling', 'social', 'tasks', 'studio', 'prospecting', 'coupons', 'data'];
+export const TOOLSETS = ['account', 'payments', 'payouts', 'subscriptions', 'terminal', 'invoicing', 'shipping', 'sites', 'analytics', 'email', 'domains', 'telemetry', 'sales', 'agents', 'scheduling', 'social', 'tasks', 'studio', 'prospecting', 'coupons', 'data', 'ads'];
 
 /**
  * POST operations that only READ (vertical-data VD-09). `queryData` takes its
@@ -160,8 +160,14 @@ export const READ_ONLY_POSTS = new Set(['queryData', 'checkDeliveryCodAvailabili
 
 const under = (path, prefix) => path === prefix || path.startsWith(`${prefix}/`);
 
+/**
+ * `readExceptions` opens single reads under a denied prefix (oneplatform-mcp#52).
+ * operationId, exact path and GET must all match, so a write or a new operation
+ * under the prefix stays denied; `operationIds` always wins over an exception.
+ */
 export function deniedBy(denylist, operationId, path, method = 'GET') {
   if (denylist.operationIds.includes(operationId)) return `operationId ${operationId}`;
+  if (method === 'GET' && (denylist.readExceptions ?? []).some((e) => e.operationId === operationId && e.path === path)) return undefined;
   const prefix = denylist.pathPrefixes.find((p) => under(path, p));
   if (prefix) return `path prefix ${prefix}`;
   const writePrefix = method !== 'GET' ? (denylist.writePathPrefixes ?? []).find((p) => under(path, p)) : undefined;

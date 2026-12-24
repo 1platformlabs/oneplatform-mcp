@@ -2,7 +2,7 @@ import {readFileSync, existsSync} from 'node:fs';
 import {describe, expect, it} from 'vitest';
 
 // @ts-expect-error plain ESM script without types
-import {buildTools, leadParagraph, loadSpec, indexOperations, queryDelimiter, sensitiveKeys} from '../scripts/build-tools.mjs';
+import {buildTools, deniedBy, leadParagraph, loadSpec, indexOperations, queryDelimiter, sensitiveKeys} from '../scripts/build-tools.mjs';
 import {API_TOOLS} from '../src/generated/tools.js';
 
 const manifest = JSON.parse(readFileSync(new URL('../tools.manifest.json', import.meta.url), 'utf8'));
@@ -33,7 +33,7 @@ describe('T-8 the manifest is a subset of the spec and does not touch the denyli
     expect(API_TOOLS.map((t) => t.name).sort()).toEqual(manifest.tools.map((t: {operationId: string}) => t.operationId).sort());
     for (const tool of API_TOOLS) {
       expect(denylist.operationIds).not.toContain(tool.name);
-      for (const prefix of denylist.pathPrefixes) expect(tool.path === prefix || tool.path.startsWith(`${prefix}/`)).toBe(false);
+      expect(deniedBy(denylist, tool.name, tool.path, tool.method), tool.name).toBeUndefined();
     }
   });
 

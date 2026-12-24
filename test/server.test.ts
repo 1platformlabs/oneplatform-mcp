@@ -306,3 +306,40 @@ describe('oneplatform-mcp#45 array query parameters', () => {
     expect(prepare({...base, queryDelimiters: {tld: '|'}}, {tld: ['com', 'net']}).query.getAll('tld')).toEqual(['com|net']);
   });
 });
+
+describe('oneplatform-mcp#51 and #52 the reads answer against a simulated API', () => {
+  const ADS = `${QA}/ads`;
+  const reads: Array<[string, Record<string, unknown>, string, unknown]> = [
+    ['listAdsAccountLinks', {}, `${ADS}/account-links`, {items: [{network: 'search', available: true, enabled: true, can_manage: true, authorized_by_me: false, link: null}]}],
+    ['getAdsSettings', {}, `${ADS}/settings`, {min_fund_amount: '10', max_fund_amount: '300', currency: 'USD'}],
+    ['listAdsSearchAccountCandidates', {}, `${ADS}/account-links/search/candidates`, {items: [], needs_authorization: true}],
+    ['getInvoicingActivation', {businessId: 'b1'}, `${QA}/businesses/b1/invoicing/activation`, {status: 'active'}],
+  ];
+  it.each(reads)('%s sends one GET without a body and returns the data', async (name, args, url, data) => {
+    const api = fakeApi((c) => ({status: 200, body: {success: true, data: c.url === url ? data : {}, msg: 'ok'}}));
+    const {client} = await connect({fetch: api.fetch, credentials: KEYS});
+    const result = await call(client, name, args);
+    expect(result.isError ?? false).toBe(false);
+    expect(result.content[0]!.text).toContain(JSON.stringify(data));
+    const sent = api.calls.filter((c) => !c.url.endsWith('/token'));
+    expect(sent.map((c) => [c.method, c.url, c.body])).toEqual([['GET', url, undefined]]);
+  });
+
+  it('the candidates answer 403 to someone who is not an administrator', async () => {
+    const api = fakeApi((c) => (c.url.endsWith('/candidates')
+      ? {status: 403, body: {success: false, data: {code: 'ads_workspace_admin_required'}, msg: 'Only an administrator of this workspace can do this'}}
+      : {status: 200, body: {success: true, data: {}, msg: 'ok'}}));
+    const {client} = await connect({fetch: api.fetch, credentials: KEYS});
+    const result = await call(client, 'listAdsSearchAccountCandidates');
+    expect(result.isError).toBe(true);
+    expect(result.content[0]!.text).toContain('ads_workspace_admin_required');
+  });
+
+  it.each(['linkAdsSearchAccount', 'fundAdsCampaign', 'createInvoice', 'cancelInvoice', 'repairInvoicingCertificate'])('%s is not a tool: calling it never touches the network', async (name) => {
+    const api = fakeApi();
+    const {client} = await connect({fetch: api.fetch, credentials: KEYS});
+    const result = await call(client, name, {businessId: 'b1'}).catch((error: Error) => ({isError: true, error}));
+    expect(result.isError).toBe(true);
+    expect(api.calls).toHaveLength(0);
+  });
+});

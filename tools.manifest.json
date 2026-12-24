@@ -1150,6 +1150,24 @@
       "readOnly": false,
       "toolset": "agents",
       "note": "Adding a keyword charges nothing by itself, but an agent with budget plans and writes articles from it, and those are charged."
+    },
+    {
+      "operationId": "listAdsAccountLinks",
+      "readOnly": true,
+      "toolset": "ads",
+      "note": "Read only: linking, authorizing and unlinking an account are done by a person in the dashboard."
+    },
+    {
+      "operationId": "getAdsSettings",
+      "readOnly": true,
+      "toolset": "ads",
+      "note": "Read only: creating, funding, publishing and pausing a campaign and changing its budget are done by a person in the dashboard."
+    },
+    {
+      "operationId": "listAdsSearchAccountCandidates",
+      "readOnly": true,
+      "toolset": "ads",
+      "note": "Requires the user key of an administrator of the workspace; anyone else gets 403 ads_workspace_admin_required, and 403 ads_network_disabled means search ads are off for the workspace. Authorizing and linking are done by a person in the dashboard."
     }
   ]
 }
