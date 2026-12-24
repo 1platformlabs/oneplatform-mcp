@@ -126,6 +126,30 @@ describe('VD-30 resend remains a human-only customer communication', () => {
   });
 });
 
+describe('service key renewal and held store articles stay out of the tools', () => {
+  const attempt = (path: string, operationId: string) => buildTools(
+    {paths: {[path]: {post: {operationId, responses: {'200': {description: 'Done'}}}}}},
+    {tools: [{operationId, readOnly: false, toolset: 'sites'}]},
+    denylist,
+  ).errors;
+
+  it('denies renewServiceKey: server to server, and its answer is a secret', () => {
+    expect(attempt('/api/v1/integrations/service-keys/renew', 'renewServiceKey'))
+      .toContain('renewServiceKey: in the denylist (path prefix /api/v1/integrations/service-keys)');
+  });
+
+  it("denies publishStoreBlogArticle: it spends the owner's balance", () => {
+    expect(attempt('/api/v1/users/websites/{website_id}/store-blog/articles/{post_id}/publish', 'publishStoreBlogArticle'))
+      .toContain('publishStoreBlogArticle: in the denylist (operationId publishStoreBlogArticle)');
+  });
+
+  it.runIf(haveSpec)('both operations exist in the live spec under the denied names', () => {
+    const ops = indexOperations(loadSpec(specFile));
+    expect(ops.get('renewServiceKey')?.path).toBe('/api/v1/integrations/service-keys/renew');
+    expect(ops.get('publishStoreBlogArticle')?.path).toContain('/store-blog/articles/{post_id}/publish');
+  });
+});
+
 describe('MCP#30 a body field named like a schema annotation survives generation', () => {
   it('createTask, updateTask and createSubtask expose `title`', () => {
     const byName = new Map(API_TOOLS.map((tool) => [tool.name, tool]));
