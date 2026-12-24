@@ -185,7 +185,37 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
       ['deliverAdsPackage', '/api/v1/integrations/ads-packages/orders/{order_id}/deliver', 'POST'],
     ] as const) expect(deniedBy(denylist, id, path, method), `${method} ${path}`).toMatch(/path prefix/);
     expect(denylist.pathPrefixes).toContain('/api/v1/integrations/ads-packages');
-    expect(API_TOOLS.some((t) => /^\/api\/v1\/(ads|integrations\/ads-packages)(\/|$)/.test(t.path))).toBe(false);
+    expect(API_TOOLS.some((t) => /^\/api\/v1\/(ads\/packages|integrations\/ads-packages)(\/|$)/.test(t.path))).toBe(false);
+  });
+  it('publicidad (oneplatform-mcp#52): sólo tres lecturas; toda otra operación de /ads sigue negada', () => {
+    const open = ['getAdsSettings', 'listAdsAccountLinks', 'listAdsSearchAccountCandidates'];
+    const underAds = (path: string) => /^\/api\/v1\/ads(\/|$)/.test(path);
+    const exposed = API_TOOLS.filter((t) => t.toolset === 'ads' || underAds(t.path));
+    expect(exposed.map((t) => t.name).sort()).toEqual(open);
+    for (const t of exposed) expect(t, t.name).toMatchObject({method: 'GET', readOnly: true, toolset: 'ads'});
+    const ops = [...indexOperations(loadSpec(specFile)).entries()].filter(([, o]) => underAds(o.path));
+    expect(ops.filter(([id, o]) => !deniedBy(denylist, id, o.path, o.method)).map(([id]) => id).sort()).toEqual(open);
+    expect(ops.filter(([, o]) => o.method !== 'GET').length).toBeGreaterThan(0);
+  });
+  it('una excepción de lectura exige operationId, ruta exacta y GET, y no le gana a operationIds', () => {
+    const path = '/api/v1/ads/settings';
+    expect(deniedBy(denylist, 'getAdsSettings', path, 'GET')).toBeUndefined();
+    expect(deniedBy(denylist, 'getAdsSettings', path, 'PUT')).toMatch(/path prefix/);
+    expect(deniedBy(denylist, 'updateAdsSettings', path, 'GET')).toMatch(/path prefix/);
+    expect(deniedBy(denylist, 'getAdsSettings', `${path}/history`, 'GET')).toMatch(/path prefix/);
+    expect(deniedBy({...denylist, operationIds: ['getAdsSettings']}, 'getAdsSettings', path, 'GET')).toMatch(/operationId/);
+  });
+  it('facturación (oneplatform-mcp#51): se lee la activación; emitir, anular, activar y reparar la firma quedan fuera', () => {
+    expect(API_TOOLS.find((t) => t.name === 'getInvoicingActivation')).toMatchObject({method: 'GET', readOnly: true, toolset: 'invoicing'});
+    expect(API_TOOLS.filter((t) => t.toolset === 'invoicing' && !t.readOnly)).toEqual([]);
+    const ops = indexOperations(loadSpec(specFile));
+    for (const name of ['createInvoice', 'cancelInvoice', 'repairInvoicingCertificate', 'startInvoicingActivation',
+      'startInvoicingActivationFromPortal', 'verifyInvoicingActivationOtp']) {
+      const op = ops.get(name)!;
+      expect(op, name).toBeDefined();
+      expect(deniedBy(denylist, name, op.path, op.method), name).toMatch(/operationId/);
+      expect(API_TOOLS.some((t) => t.name === name), name).toBe(false);
+    }
   });
   it('cupones: ni charge_fee ni cabeceras llegan al modelo', () => {
     for (const t of API_TOOLS.filter((x) => x.toolset === 'coupons')) expect(Object.keys(t.inputSchema.properties)).not.toContain('charge_fee');

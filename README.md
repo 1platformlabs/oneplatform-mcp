@@ -16,7 +16,7 @@ documentation itself is written in Spanish. With keys, the server adds the API t
 | `payouts` | Withdrawable balance, movements, withdrawals, withdrawal methods (masked) and charges that can move to the withdrawable balance (read only) |
 | `subscriptions` | The business's plans, subscriptions and customers; **create, edit, publish and archive** plans, **create and edit** customers, **issue** an invitation and **cancel** a subscription |
 | `terminal` | Card terminal requests, their status and the detail of a terminal payment; **create, correct and withdraw** a request (submission and documents stay in the dashboard) |
-| `invoicing` | Electronic invoices (read only: the MCP does not issue or void) |
+| `invoicing` | Electronic invoices and whether a business can already issue them (read only: the MCP does not issue, void or repair the signature) |
 | `shipping` | Shipments and the courier catalogue of states and cities (read only: the MCP does not dispatch) |
 | `sites` | Sites, articles, generation jobs, categories and search performance; content sites: modules, referral links and clicks, standard pages, theme, publishing conditions, directory listings and reports (read), and **import directory listings** (always rehearse with `dry_run` first); **create** a site on a domain you own, read and **check** its connection, **point** its domain where the platform asked, and **set** the directory's categories, fields and sources |
 | `analytics` | Analytics status, property, streams, dimensions, key events, tag and metrics; ad status, accounts, revenue, alerts and policy issues; heatmap sites, maps and snapshots (read only) |
@@ -31,6 +31,7 @@ documentation itself is written in Spanish. With keys, the server adds the API t
 | `studio` | Creative studio template catalog, orders, delivered pieces and their links, debts and presenters; **order** a piece (charged when it is delivered; photos as base64, never a URL) |
 | `prospecting` | Goals, readiness, funnel, metrics and prospect list **without contact data**; **add** and **import** prospects (the MCP never approves or sends messages) |
 | `coupons` | Coupons of the workspace and its stores: list, view and export a batch as CSV; **create** a workspace coupon and **edit** it (pause, reactivate or archive) |
+| `ads` | Advertising status per network, the workspace's effective limits and, for an administrator, the search accounts that can be linked (read only: linking, funding, publishing, pausing and budgets stay in the dashboard) |
 | `data` | Data catalog, queries over your own copies (merchants, charges, transactions, funnel, invoices, your stores' sales) and the list of dashboards (read-only: the MCP creates no dashboards and no deliveries) |
 
 All toolsets are listed by default. For a client that supports few tools, pick the verticals you use:

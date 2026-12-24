@@ -11581,5 +11581,65 @@ export const API_TOOLS: ApiTool[] = [
       ],
       "additionalProperties": false
     }
+  },
+  {
+    "name": "listAdsAccountLinks",
+    "method": "GET",
+    "path": "/api/v1/ads/account-links",
+    "readOnly": true,
+    "toolset": "ads",
+    "omit": [],
+    "redact": [],
+    "pathParams": [],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "The workspace's ad accounts, one entry per network\n\nFor every user of the workspace. One item per network (`social`, `search`): `available` = the network can run on the platform; `enabled` = this workspace's switch; `link` = the workspace's live account on that network, or `null`; `can_manage` = this caller may link or unlink it (an administrator, not \"viewing as\"; for `search`, also enabled); for `search`, `authorized_by_me` = this caller has their OWN live search authorisation (required to create or publish a search campaign). Never a token nor an account id.\n\nRead only: linking, authorizing and unlinking an account are done by a person in the dashboard.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "getAdsSettings",
+    "method": "GET",
+    "path": "/api/v1/ads/settings",
+    "readOnly": true,
+    "toolset": "ads",
+    "omit": [],
+    "redact": [],
+    "pathParams": [],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "This workspace's effective advertising limits\n\nThe funding range, campaign quota, alert threshold and settlement window that apply to THIS workspace, so the form validates against them instead of hardcoding numbers that differ per tenant.\n\nRead only: creating, funding, publishing and pausing a campaign and changing its budget are done by a person in the dashboard.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "listAdsSearchAccountCandidates",
+    "method": "GET",
+    "path": "/api/v1/ads/account-links/search/candidates",
+    "readOnly": true,
+    "toolset": "ads",
+    "omit": [],
+    "redact": [],
+    "pathParams": [],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "Search accounts the administrator can link\n\nAccounts the administrator's own search authorisation reaches DIRECTLY — manager accounts are excluded. `needs_authorization: true` ⇒ authorise first (`POST /ads/connection/authorize` with `network: search`). Administrator only, never while \"viewing as\".\n\nRequires the user key of an administrator of the workspace; anyone else gets 403 ads_workspace_admin_required, and 403 ads_network_disabled means search ads are off for the workspace. Authorizing and linking are done by a person in the dashboard.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
   }
 ];
