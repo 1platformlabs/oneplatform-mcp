@@ -10439,7 +10439,7 @@ export const API_TOOLS: ApiTool[] = [
     "queryParams": [],
     "bodyParams": [],
     "pathPatterns": {},
-    "description": "Read what a content site has switched on (owner)\n\nAds, card shape and home sections, directory and featured store products. `null` = never configured. `available` says what the platform offers right now.\n\nReads what a content site has switched on: ads (only the owner's publisher id), directory configuration, featured store products and what the platform offers now (`available`). `null` = never configured.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "description": "Read what a content site has switched on (owner)\n\nAds, card shape and home sections, directory, featured store products and the people who sign. `null` = never configured. `available` says what the platform offers right now.\n\nReads what a content site has switched on: ads (only the owner's publisher id), directory configuration, featured store products and what the platform offers now (`available`). `null` = never configured.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -10535,7 +10535,7 @@ export const API_TOOLS: ApiTool[] = [
     "queryParams": [],
     "bodyParams": [],
     "pathPatterns": {},
-    "description": "Read the privacy, about and contact pages of a site (owner)\n\nThe three pages in every language of the site. One never saved comes with a suggested text and `stored: false`.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "description": "Read the privacy, about, contact and questions pages of a site (owner)\n\nThe four pages in every language of the site. One never saved comes with a suggested text and `stored: false`.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -10760,7 +10760,8 @@ export const API_TOOLS: ApiTool[] = [
     "toolset": "sites",
     "omit": [],
     "redact": [
-      "email"
+      "email",
+      "proposal"
     ],
     "pathParams": [
       "website_id"
@@ -10771,7 +10772,7 @@ export const API_TOOLS: ApiTool[] = [
     ],
     "bodyParams": [],
     "pathPatterns": {},
-    "description": "List what readers reported about the listings (owner)\n\nA reader says a value is wrong, or claims the business. Newest first, 25 per page; `pending` is how many wait for an answer. The reader's e-mail is only shown here and is deleted 180 days after the report is settled, or a year after it was sent if nobody answered.\n\nThe reporter's e-mail is removed from the answer.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "description": "List what readers reported about the listings (owner)\n\nA reader says a value is wrong, claims the business, or asks for one that is missing (`new`, with `proposal`). Newest first, 25 per page; `pending` is how many wait for an answer. The reader's e-mail is only shown here and is deleted 180 days after the report is settled, or a year after it was sent if nobody answered.\n\nThe answer omits the reporter's email and proposed listing details. Review new listing requests in the site's dashboard.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -10877,6 +10878,12 @@ export const API_TOOLS: ApiTool[] = [
               },
               "website": {
                 "description": "`https://` address, 300 characters at most."
+              },
+              "photo": {
+                "description": "`https://` address of a picture you have the right to publish, 500 characters at most."
+              },
+              "photo_alt": {
+                "description": "What the picture shows, 160 characters at most."
               },
               "hours": {
                 "description": "`mon-fri 09:00-18:00; sat 09:00-13:00; sun 24h`, 300 characters at most."
