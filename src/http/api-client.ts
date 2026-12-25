@@ -78,7 +78,8 @@ export function demand(tool: ApiTool, args: Record<string, unknown>): void {
   for (const [name, allowed] of Object.entries(tool.restrict ?? {})) {
     const value = args[name];
     if (typeof value !== 'string' || !allowed.includes(value)) {
-      throw new ArgumentRejected(`"${name}" only accepts ${allowed.map((v) => `"${v}"`).join(' or ')} in this tool. Anything else is done by a person in the dashboard. Nothing was sent.`);
+      const accepted = allowed.map((v) => `"${v}"`).join(' or ');
+      throw new ArgumentRejected(`"${name}" only accepts ${accepted} in this tool. Anything else is done by a person in the dashboard. Nothing was sent.`);
     }
   }
   if (tool.idempotencyKey && !(typeof args.request_id === 'string' && args.request_id.trim().length >= 8)) {
