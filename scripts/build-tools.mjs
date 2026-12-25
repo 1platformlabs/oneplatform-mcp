@@ -310,7 +310,10 @@ export function buildTools(spec, manifest, denylist) {
     const summary = String(found.op.summary ?? entry.operationId).trim();
     const detail = leadParagraph(found.op.description);
     const notes = [];
-    if (entry.note) notes.push(entry.note.trim());
+    // A restricted tool says first what it does: the OpenAPI text that follows
+    // still describes the values this server refuses.
+    const limits = entry.restrict && entry.note ? entry.note.trim() : undefined;
+    if (entry.note && !limits) notes.push(entry.note.trim());
     if (entry.idempotencyKey) notes.push(REQUEST_ID_NOTE);
     if (found.path.includes('{businessId}')) notes.push('Get the businessId with listBusinessesForUser before calling this tool.');
     notes.push('A 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.');
@@ -334,7 +337,7 @@ export function buildTools(spec, manifest, denylist) {
       ...(entry.require ? {require: entry.require} : {}),
       ...(entry.restrict ? {restrict: entry.restrict} : {}),
       ...(entry.idempotencyKey ? {idempotencyKey: true} : {}),
-      description: [summary, detail, ...notes].filter(Boolean).join('\n\n'),
+      description: [limits, summary, detail, ...notes].filter(Boolean).join('\n\n'),
       inputSchema: {type: 'object', properties, required: [...required], additionalProperties: false},
     });
   }

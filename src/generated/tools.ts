@@ -11717,7 +11717,7 @@ export const API_TOOLS: ApiTool[] = [
         "rejected"
       ]
     },
-    "description": "Approve or discard a long tail of a ready plan\n\nApproves (`approved`) or discards (`rejected`) one long tail. Allowed from `proposed`, `approved`, `rejected` or `failed`, and only while its plan is `ready`; a long tail being written is `content_keyword_busy`. Repeating the current state changes nothing.\n\nThis tool only DISCARDS a topic so no article is written from it. Approving a topic, or bringing back a discarded one, is done by a person in the dashboard, because approved topics become articles that are charged. Read getContentPlan first and tell the person which topics you will discard.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "description": "This tool only DISCARDS a topic so no article is written from it. Approving a topic, or bringing back a discarded one, is done by a person in the dashboard, because approved topics become articles that are charged. Read getContentPlan first and tell the person which topics you will discard.\n\nApprove or discard a long tail of a ready plan\n\nApproves (`approved`) or discards (`rejected`) one long tail. Allowed from `proposed`, `approved`, `rejected` or `failed`, and only while its plan is `ready`; a long tail being written is `content_keyword_busy`. Repeating the current state changes nothing.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
     "inputSchema": {
       "type": "object",
       "properties": {
