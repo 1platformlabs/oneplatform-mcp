@@ -316,12 +316,12 @@ function checkFieldNames(input, bodySchema, require) {
 
 /** T-22: a sensitive-looking key of a 2xx response is either redacted or reviewed. */
 function checkResponses(spec, responses, redact, denylist, fail) {
-  const reviewed = Object.keys(denylist.reviewedResponseKeys ?? {}).filter((k) => !k.startsWith('$'));
+  const reviewed = new Set(Object.keys(denylist.reviewedResponseKeys ?? {}).filter((k) => !k.startsWith('$')));
   for (const [code, response] of Object.entries(responses ?? {})) {
     if (!code.startsWith('2')) continue;
     const schema = deref(spec, response)?.content?.['application/json']?.schema;
     for (const key of sensitiveKeys(schema)) {
-      if (!redact.includes(key) && !reviewed.includes(key)) fail(`response key "${key}" looks sensitive; add it to redact[] or to reviewedResponseKeys`);
+      if (!redact.includes(key) && !reviewed.has(key)) fail(`response key "${key}" looks sensitive; add it to redact[] or to reviewedResponseKeys`);
     }
   }
 }
