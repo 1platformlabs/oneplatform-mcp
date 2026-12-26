@@ -1072,9 +1072,10 @@
       "readOnly": true,
       "toolset": "sites",
       "redact": [
-        "email"
+        "email",
+        "proposal"
       ],
-      "note": "The reporter's e-mail is removed from the answer."
+      "note": "The answer omits the reporter's email and proposed listing details. Review new listing requests in the site's dashboard."
     },
     {
       "operationId": "importWebsiteDirectoryListings",

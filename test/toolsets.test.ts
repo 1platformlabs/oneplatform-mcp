@@ -139,8 +139,18 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
     expect(tool.bodyParams).toEqual(expect.arrayContaining(['dry_run', 'rows']));
     expect((tool.inputSchema.properties as Record<string, {maxItems?: number}>).rows.maxItems).toBe(200);
   });
-  it('sitios de contenido: el correo de quien reporta no llega al modelo y las demás lecturas no lo traen', () => {
-    expect(API_TOOLS.find((t) => t.name === 'listWebsiteDirectoryReports')!.redact).toContain('email');
+  it('admite fotografías y su descripción por fila de importación', () => {
+    const tool = API_TOOLS.find((t) => t.name === 'importWebsiteDirectoryListings')!;
+    expect(tool.inputSchema.properties).toMatchObject({
+      rows: {items: {properties: {photo: expect.any(Object), photo_alt: expect.any(Object)}}},
+    });
+  });
+  it('reserva la propuesta y el correo para el titular y excluye la solicitud anónima', () => {
+    const id = 'requestSiteDirectoryListing';
+    expect(deniedBy(denylist, id, '/api/v1/sites/{slug}/directory/requests', 'POST')).toMatch(/path prefix/);
+    expect(API_TOOLS.some((tool) => tool.name === id)).toBe(false);
+    expect(API_TOOLS.find((t) => t.name === 'listWebsiteDirectoryReports')!.redact)
+      .toEqual(expect.arrayContaining(['email', 'proposal']));
   });
   it('sitios de contenido: ninguna escritura del dueño sobre el sitio público ni las lecturas anónimas se exponen (denylist)', () => {
     const out = ['patchWebsiteModules', 'createWebsiteReferral', 'updateWebsiteReferral', 'deleteWebsiteReferral', 'putWebsitePage', 'putWebsiteTheme',
