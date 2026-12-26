@@ -1152,6 +1152,25 @@
       "note": "Adding a keyword charges nothing by itself, but an agent with budget plans and writes articles from it, and those are charged."
     },
     {
+      "operationId": "listContentPlans",
+      "readOnly": true,
+      "toolset": "agents"
+    },
+    {
+      "operationId": "getContentPlan",
+      "readOnly": true,
+      "toolset": "agents"
+    },
+    {
+      "operationId": "reviewContentKeyword",
+      "readOnly": false,
+      "toolset": "agents",
+      "restrict": {
+        "status": ["rejected"]
+      },
+      "note": "This tool only DISCARDS a topic so no article is written from it. Approving a topic, or bringing back a discarded one, is done by a person in the dashboard, because approved topics become articles that are charged. Read getContentPlan first and tell the person which topics you will discard."
+    },
+    {
       "operationId": "listAdsAccountLinks",
       "readOnly": true,
       "toolset": "ads",

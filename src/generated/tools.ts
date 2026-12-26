@@ -18,6 +18,8 @@ export interface ApiTool {
   files?: Record<string, {maxItems: number; maxTotalBytes: number}>;
   /** Body fields this server demands although the API leaves them optional. */
   require?: string[];
+  /** The only values this server accepts for a field, although the API takes more. */
+  restrict?: Record<string, string[]>;
   /** The tool takes a request_id argument; the server derives the Idempotency-Key from it and the user key. */
   idempotencyKey?: boolean;
   description: string;
@@ -3133,7 +3135,8 @@ export const API_TOOLS: ApiTool[] = [
     "redact": [],
     "pathParams": [],
     "queryParams": [
-      "domain"
+      "domain",
+      "owner_user_id"
     ],
     "bodyParams": [],
     "pathPatterns": {},
@@ -3148,6 +3151,18 @@ export const API_TOOLS: ApiTool[] = [
           },
           "maxItems": 50,
           "description": "Domains to check"
+        },
+        "owner_user_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{24}$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Workspace admins only: quote `balance_price` for the member who will own the domain."
         }
       },
       "required": [
@@ -3166,7 +3181,8 @@ export const API_TOOLS: ApiTool[] = [
     "redact": [],
     "pathParams": [],
     "queryParams": [
-      "domain"
+      "domain",
+      "owner_user_id"
     ],
     "bodyParams": [],
     "pathPatterns": {},
@@ -3179,6 +3195,18 @@ export const API_TOOLS: ApiTool[] = [
           "maxLength": 253,
           "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,62}\\.[A-Za-z]{2,63}(\\.[A-Za-z]{2,63})?$",
           "description": "Domain to look up, e.g. example.co"
+        },
+        "owner_user_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{24}$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Workspace admins only: quote `balance_price` for the member who will own the domain."
         }
       },
       "required": [
@@ -11578,6 +11606,163 @@ export const API_TOOLS: ApiTool[] = [
       "required": [
         "website_id",
         "keyword"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "listContentPlans",
+    "method": "GET",
+    "path": "/api/v1/content/plans",
+    "readOnly": true,
+    "toolset": "agents",
+    "omit": [],
+    "redact": [],
+    "pathParams": [],
+    "queryParams": [
+      "website_id",
+      "status",
+      "q",
+      "page",
+      "limit"
+    ],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "The caller's content plans\n\nThe caller's content plans, newest first, with their counts. Archived plans are hidden unless `status=archived`. `status=preparing` lists the plans still being prepared. `q` matches the seed or the site name (case-insensitive). At most 50 per page.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "website_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 40
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Only this site's plans"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "enum": [
+                "preparing",
+                "ready",
+                "failed",
+                "archived"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Filter by state"
+        },
+        "q": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 80
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Search the seed and the site name"
+        },
+        "page": {
+          "type": "integer",
+          "maximum": 1000,
+          "minimum": 1,
+          "description": "Page number, from 1",
+          "default": 1
+        },
+        "limit": {
+          "type": "integer",
+          "maximum": 50,
+          "minimum": 1,
+          "description": "Plans per page (at most 50)",
+          "default": 20
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "getContentPlan",
+    "method": "GET",
+    "path": "/api/v1/content/plans/{plan_id}",
+    "readOnly": true,
+    "toolset": "agents",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "plan_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "A content plan with its clusters and long tails\n\nThe plan with its main guide, clusters and every long tail (role, intent, origin, demand, state and, once written, its post). Demand is `unmeasured` until the site's own search data shows the query; no estimated volume is ever shown.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "plan_id": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "The plan's id"
+        }
+      },
+      "required": [
+        "plan_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "reviewContentKeyword",
+    "method": "PATCH",
+    "path": "/api/v1/content/keywords/{keyword_id}",
+    "readOnly": false,
+    "toolset": "agents",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "keyword_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [
+      "status"
+    ],
+    "pathPatterns": {},
+    "restrict": {
+      "status": [
+        "rejected"
+      ]
+    },
+    "description": "This tool only DISCARDS a topic so no article is written from it. Approving a topic, or bringing back a discarded one, is done by a person in the dashboard, because approved topics become articles that are charged. Read getContentPlan first and tell the person which topics you will discard.\n\nApprove or discard a long tail of a ready plan\n\nApproves (`approved`) or discards (`rejected`) one long tail. Allowed from `proposed`, `approved`, `rejected` or `failed`, and only while its plan is `ready`; a long tail being written is `content_keyword_busy`. Repeating the current state changes nothing.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "keyword_id": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "The long tail's id"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "rejected"
+          ],
+          "description": "Approve or discard the long tail"
+        }
+      },
+      "required": [
+        "keyword_id",
+        "status"
       ],
       "additionalProperties": false
     }

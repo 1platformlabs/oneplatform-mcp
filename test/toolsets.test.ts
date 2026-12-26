@@ -111,6 +111,20 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
       expect(API_TOOLS.some((t) => t.name === name), name).toBe(false);
     }
   });
+  it('oneplatform-mcp#58: los planes de contenido se leen y un tema sólo se descarta; aprobar, generar, crear y archivar quedan fuera', () => {
+    for (const name of ['listContentPlans', 'getContentPlan']) {
+      expect(API_TOOLS.find((t) => t.name === name), name).toMatchObject({method: 'GET', readOnly: true, toolset: 'agents'});
+    }
+    const review = API_TOOLS.find((t) => t.name === 'reviewContentKeyword')!;
+    expect(review).toMatchObject({readOnly: false, toolset: 'agents', restrict: {status: ['rejected']}});
+    expect((review.inputSchema.properties.status as {enum: string[]}).enum).toEqual(['rejected']);
+    expect(review.inputSchema.required).toContain('status');
+    expect(review.description).toMatch(/only DISCARDS/);
+    for (const name of ['generateContentArticle', 'createContentPlan', 'archiveContentPlan']) {
+      expect(denylist.operationIds, name).toContain(name);
+      expect(API_TOOLS.some((t) => t.name === name), name).toBe(false);
+    }
+  });
   it('importar fichas: la descripción y el esquema obligan a previsualizar (dry_run=true por defecto) antes de escribir y trae el tope de filas', () => {
     const tool = API_TOOLS.find((t) => t.name === 'importWebsiteDirectoryListings')!;
     expect(tool.method).toBe('POST');
@@ -151,7 +165,9 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
       // createStudioOrder (oneplatform-mcp#27, decisión del dueño): el pedido no cobra al crearse; se cobra al entregar.
       'createSocialPost', 'createStudioOrder', 'createSubscriptionInvitation', 'createSubscriptionPlan', 'createSubtask', 'createTask', 'createTerminalRequest',
       'delegateWebsiteDomain', 'importProspectingProspects', 'importWebsiteDirectoryListings', 'installCatalogTemplate', 'publishSubscriptionPlan',
-      'reassignAppointment', 'registerEmbedDomain', 'removeEmbedDomain', 'rescheduleAppointment', 'rescheduleSocialPost', 'searchKnowledge',
+      'reassignAppointment', 'registerEmbedDomain', 'removeEmbedDomain', 'rescheduleAppointment', 'rescheduleSocialPost',
+      // reviewContentKeyword (oneplatform-mcp#58) sólo descarta: `restrict` deja status=rejected; aprobar, que termina en un artículo cobrado, queda fuera.
+      'reviewContentKeyword', 'searchKnowledge',
       'setAgentBudget', 'setAgentWebsites', 'stopAgentRun', 'submitSocialPost', 'updateAgent', 'updateBranch', 'updateCoupon', 'updateCustomer',
       'updateSocialPost', 'updateSubscriptionPlan', 'updateSubtaskStatus', 'updateTask', 'updateTelemetryIssue', 'updateTerminalRequest',
       'updateWebsiteDirectoryStructure',
