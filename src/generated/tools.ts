@@ -3135,7 +3135,8 @@ export const API_TOOLS: ApiTool[] = [
     "redact": [],
     "pathParams": [],
     "queryParams": [
-      "domain"
+      "domain",
+      "owner_user_id"
     ],
     "bodyParams": [],
     "pathPatterns": {},
@@ -3150,6 +3151,18 @@ export const API_TOOLS: ApiTool[] = [
           },
           "maxItems": 50,
           "description": "Domains to check"
+        },
+        "owner_user_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{24}$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Workspace admins only: quote `balance_price` for the member who will own the domain."
         }
       },
       "required": [
@@ -3168,7 +3181,8 @@ export const API_TOOLS: ApiTool[] = [
     "redact": [],
     "pathParams": [],
     "queryParams": [
-      "domain"
+      "domain",
+      "owner_user_id"
     ],
     "bodyParams": [],
     "pathPatterns": {},
@@ -3181,6 +3195,18 @@ export const API_TOOLS: ApiTool[] = [
           "maxLength": 253,
           "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,62}\\.[A-Za-z]{2,63}(\\.[A-Za-z]{2,63})?$",
           "description": "Domain to look up, e.g. example.co"
+        },
+        "owner_user_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{24}$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Workspace admins only: quote `balance_price` for the member who will own the domain."
         }
       },
       "required": [
