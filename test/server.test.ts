@@ -343,3 +343,26 @@ describe('oneplatform-mcp#51 and #52 the reads answer against a simulated API', 
     expect(api.calls).toHaveLength(0);
   });
 });
+
+describe('oneplatform-mcp#58 un tema del plan sólo se descarta', () => {
+  it('descartar llega al API con status=rejected', async () => {
+    const api = fakeApi();
+    const {client} = await connect({fetch: api.fetch, credentials: KEYS});
+    const result = await call(client, 'reviewContentKeyword', {keyword_id: 'kw1', status: 'rejected'});
+    expect(result.isError).toBeFalsy();
+    const sent = api.calls.find((c) => c.url.endsWith('/content/keywords/kw1'))!;
+    expect(sent.method).toBe('PATCH');
+    expect(JSON.parse(sent.body!)).toEqual({status: 'rejected'});
+  });
+  it.each([
+    ['approved', {status: 'approved'}], ['otra forma de escribirlo', {status: 'Rejected'}], ['una lista', {status: ['rejected']}],
+    ['nulo', {status: null}], ['sin status', {}],
+  ])('%s se rechaza sin tocar la red', async (_label, args) => {
+    const api = fakeApi();
+    const {client} = await connect({fetch: api.fetch, credentials: KEYS});
+    const result = await call(client, 'reviewContentKeyword', {keyword_id: 'kw1', ...args});
+    expect(result.isError).toBe(true);
+    expect(JSON.stringify(result.content)).toMatch(/only accepts .*rejected.*Nothing was sent/);
+    expect(api.calls).toHaveLength(0);
+  });
+});

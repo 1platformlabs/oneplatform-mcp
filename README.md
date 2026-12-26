@@ -24,7 +24,7 @@ documentation itself is written in Spanish. With keys, the server adds the API t
 | `domains` | Domains, availability, prices, transfers and email records (read only) |
 | `telemetry` | Projects, errors, latest event, logs, performance and usage; **mark an error** as resolved or ignored |
 | `sales` | Readiness, channels, offers, leads, board and funnel report |
-| `agents` | Agents, catalog, tools, budget, runs and pending actions; read one agent and **edit** it (name, persona, instructions); **stop** a run; **install** one from the catalog, assign its sites, set its **budget** (authorizes spending) and its target keywords; knowledge base sources, usage and sync selection, and **try a search** in it (charged per search) |
+| `agents` | Agents, catalog, tools, budget, runs and pending actions; read one agent and **edit** it (name, persona, instructions); **stop** a run; **install** one from the catalog, assign its sites, set its **budget** (authorizes spending) and its target keywords; read the **content plans** with their topics and **discard** a topic (approving it stays in the dashboard); knowledge base sources, usage and sync selection, and **try a search** in it (charged per search) |
 | `scheduling` | Calendar, visits, free slots, advisors and booking links; **book, move, reassign, complete and cancel** a visit; **get** the booking link of a record or an offer's own link (without revoking the current one) |
 | `social` | Settings, portfolios, connected accounts, posts, calendar, comments, analytics and approvals; **create and edit** a draft, **schedule** (or send for approval), **move** and **cancel** a post |
 | `tasks` | Tasks, subtasks, the available-subtasks inbox and files; **create, edit and assign** tasks, **create** subtasks and **take or complete** a subtask |
@@ -55,7 +55,7 @@ person's own portfolio: the MCP does not forward the header to act on someone el
 recorded as made there; an agent writes its own draft with `createSocialPost`), and so do the balance forecast and
 turning a comment into a sales lead. In content sites, buying a domain, choosing nameservers, switching modules on or off, writing referral links, pages, themes and single listings, settling reports, and the public `/sites/{slug}` reads stay outside. The exact list is in
 [`tools.manifest.json`](tools.manifest.json) and what can never be exposed, in [`denylist.json`](denylist.json):
-administration, credentials, webhooks, charges, tax issuance and money movements. Payouts and domains are read only (`delegateWebsiteDomain` only sends the nameservers the site's own check asked for). Triggering an agent run, building one from scratch and deleting agents or keywords stay outside.
+administration, credentials, webhooks, charges, tax issuance and money movements. Payouts and domains are read only (`delegateWebsiteDomain` only sends the nameservers the site's own check asked for). Triggering an agent run, building one from scratch, deleting agents or keywords, approving a content plan topic, creating or archiving a plan and writing an article on demand stay outside.
 
 “Resend link” (`sendPaymentLinkAgain`, VD-30) is explicitly excluded: it emails a customer and needs a person's
 action in the dashboard. The `data` toolset only keeps reads. The idempotent creation of the starter dashboard

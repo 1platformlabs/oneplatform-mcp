@@ -242,3 +242,35 @@ describe('oneplatform-mcp#45 how an array query parameter is serialized', () => 
     expect(tool.queryDelimiters).toEqual({b: ','});
   });
 });
+
+describe('restrict: sólo algunos valores de un enum (oneplatform-mcp#58)', () => {
+  const status = {anyOf: [{type: 'string', enum: ['approved', 'rejected']}, {type: 'null'}], default: 'approved', description: 'Decision'};
+  const spec = {
+    paths: {'/api/v1/things/{thing_id}': {patch: {
+      operationId: 'reviewThing',
+      parameters: [{name: 'thing_id', in: 'path', required: true, schema: {type: 'string', enum: ['a', 'b']}}],
+      requestBody: {content: {'application/json': {schema: {type: 'object', properties: {status, note: {type: 'string'}}}}}},
+      responses: {},
+    }}},
+  };
+  const build = (restrict: unknown, extra: Record<string, unknown> = {}) => buildTools(
+    spec, {tools: [{operationId: 'reviewThing', readOnly: false, toolset: 'agents', restrict, ...extra}]}, {operationIds: [], pathPrefixes: []});
+
+  it('publica el enum recortado, obligatorio y sin el default del API', () => {
+    const {tools, errors} = build({status: ['rejected']});
+    expect(errors).toEqual([]);
+    expect(tools[0].inputSchema.properties.status).toEqual({type: 'string', enum: ['rejected'], description: 'Decision'});
+    expect(tools[0].inputSchema.required).toEqual(['thing_id', 'status']);
+    expect(tools[0].restrict).toEqual({status: ['rejected']});
+  });
+  it.each([
+    ['un valor que el API no declara', {status: ['deleted']}, {}, /non-empty list taken from approved, rejected/],
+    ['una lista vacía', {status: []}, {}, /non-empty list/],
+    ['un campo sin enum', {note: ['x']}, {}, /has no enum/],
+    ['un campo que no existe', {state: ['rejected']}, {}, /not a body or query field/],
+    ['un parámetro de ruta', {thing_id: ['a']}, {}, /not a body or query field/],
+    ['un campo omitido', {status: ['rejected']}, {omit: ['status']}, /not a body or query field/],
+  ])('no genera con %s', (_label, restrict, extra, message) => {
+    expect(build(restrict, extra).errors.join()).toMatch(message);
+  });
+});
