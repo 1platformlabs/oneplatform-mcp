@@ -1021,6 +1021,70 @@ export const API_TOOLS: ApiTool[] = [
     }
   },
   {
+    "name": "getDeliveryOptions",
+    "method": "GET",
+    "path": "/api/v1/businesses/{businessId}/deliveries/options",
+    "readOnly": true,
+    "toolset": "shipping",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "businessId"
+    ],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "Get what a new delivery can offer\n\nWhether a shipment created in this business can collect cash from the recipient, and whether dispatching with a courier charges the shipping to the merchant's withdrawable balance.\n\nGet the businessId with listBusinessesForUser before calling this tool.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "businessId": {
+          "type": "string",
+          "description": "The business (commerce) id"
+        }
+      },
+      "required": [
+        "businessId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "getDeliverySettlement",
+    "method": "GET",
+    "path": "/api/v1/businesses/{businessId}/deliveries/{deliveryId}/settlement",
+    "readOnly": true,
+    "toolset": "shipping",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "businessId",
+      "deliveryId"
+    ],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "Get what a delivery charges and leaves\n\nThe shipping this delivery charges to the merchant's withdrawable balance, the cash its courier collects and what is left.\n\nGet the businessId with listBusinessesForUser before calling this tool.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "businessId": {
+          "type": "string",
+          "description": "The business (commerce) id"
+        },
+        "deliveryId": {
+          "type": "string",
+          "description": "The delivery id"
+        }
+      },
+      "required": [
+        "businessId",
+        "deliveryId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "checkDeliveryCodAvailability",
     "method": "POST",
     "path": "/api/v1/businesses/{businessId}/deliveries/cod-availability",

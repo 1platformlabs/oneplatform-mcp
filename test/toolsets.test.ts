@@ -77,7 +77,8 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
   });
   it('the shipping toolset only reads, cash-on-delivery availability included (cod-rango RCM-05)', () => {
     expect(API_TOOLS.filter((t) => t.toolset === 'shipping').map((t) => [t.name, t.readOnly]).sort()).toEqual([
-      ['checkDeliveryCodAvailability', true], ['getDelivery', true], ['listDeliveries', true], ['listDeliveryGeoStates', true],
+      ['checkDeliveryCodAvailability', true], ['getDelivery', true],
+      ['getDeliveryOptions', true], ['getDeliverySettlement', true], ['listDeliveries', true], ['listDeliveryGeoStates', true],
     ]);
     const cod = API_TOOLS.find((t) => t.name === 'checkDeliveryCodAvailability')!;
     expect(cod.method).toBe('POST');

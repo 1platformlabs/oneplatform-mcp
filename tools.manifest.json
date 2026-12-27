@@ -104,6 +104,16 @@
       "toolset": "shipping"
     },
     {
+      "operationId": "getDeliveryOptions",
+      "readOnly": true,
+      "toolset": "shipping"
+    },
+    {
+      "operationId": "getDeliverySettlement",
+      "readOnly": true,
+      "toolset": "shipping"
+    },
+    {
       "operationId": "checkDeliveryCodAvailability",
       "readOnly": true,
       "toolset": "shipping"
