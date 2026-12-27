@@ -10989,6 +10989,9 @@ export const API_TOOLS: ApiTool[] = [
               "checked_at": {
                 "description": "Required. Day the values were checked, `YYYY-MM-DD`."
               },
+              "fact_sources": {
+                "description": "Object: the values that come from ANOTHER source than `source`, by field (`location`, `phones`, `field:<key>`…) and source id."
+              },
               "status": {
                 "description": "`draft` or `published`; `published` when absent."
               },
@@ -11226,10 +11229,11 @@ export const API_TOOLS: ApiTool[] = [
     "bodyParams": [
       "categories",
       "fields",
-      "sources"
+      "sources",
+      "sections"
     ],
     "pathPatterns": {},
-    "description": "Set the categories, fields and sources of a directory (owner)\n\nOnly these three lists: it cannot switch the directory on or off, change its address or names, nor touch ads or the store. Each list you send replaces the current one whole, so read it first and send every item you want to keep; the lists you leave out stay as they are. A category, field or source that listings still use cannot be removed (409 `site_directory_in_use`). It shows on the site within two minutes.\n\nRead getWebsiteModules first: a list you send REPLACES the stored one, so include every item to keep, with its same `id` or `key`. Show the person the resulting lists before writing.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "description": "Set the categories, fields, sources and optional parts of a directory (owner)\n\nOnly these lists: it cannot switch the directory on or off, change its address or names, nor touch ads or the store. Each list you send replaces the current one whole, so read it first and send every item you want to keep; the lists you leave out stay as they are. A category, field or source that listings still use cannot be removed (409 `site_directory_in_use`). `sections` switches on the optional parts of the pages. It shows on the site within two minutes.\n\nRead getWebsiteModules first: a list you send REPLACES the stored one, so include every item to keep, with its same `id` or `key`. Show the person the resulting lists before writing.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -11371,6 +11375,26 @@ export const API_TOOLS: ApiTool[] = [
             }
           ],
           "description": "The complete list of data sources, replacing the current one. Absent or null = unchanged."
+        },
+        "sections": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string",
+                "enum": [
+                  "open_now",
+                  "quick_answers",
+                  "distance"
+                ]
+              },
+              "type": "array",
+              "maxItems": 10
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The optional parts of the pages that are on, replacing the current ones: `open_now`, `quick_answers`, `distance`. Absent or null = unchanged."
         }
       },
       "required": [
