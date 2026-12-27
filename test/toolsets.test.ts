@@ -51,6 +51,8 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
     expect(deniedBy(denylist, 'getCashOutSummary', '/api/v1/users/cash-out/summary', 'GET')).toBeUndefined();
     expect(deniedBy(denylist, 'requestCashOutPayout', '/api/v1/users/cash-out/payouts', 'POST')).toMatch(/write under/);
     expect(deniedBy(denylist, 'registerDomain', '/api/v1/domains', 'POST')).toMatch(/write under/);
+    // oportunidades-de-busqueda: measured numbers come from a measuring job, never from a model.
+    expect(deniedBy(denylist, 'saveProspectingRecordMeasurements', '/api/v1/prospecting/goals/x/records/measurements', 'POST')).toMatch(/operationId/i);
     // autoridad-de-marca: it charges balance and writes to third parties. Its reads are out too.
     expect(deniedBy(denylist, 'listAuthorityWatches', '/api/v1/authority/watches', 'GET')).toMatch(/path prefix/);
     expect(deniedBy(denylist, 'approveAuthorityAction', '/api/v1/authority/actions/x/approve', 'POST')).toMatch(/path prefix/);
