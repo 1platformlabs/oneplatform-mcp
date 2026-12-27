@@ -99,7 +99,9 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
     expect(Object.keys(delegate.inputSchema.properties)).toEqual(['website_id']);
     expect(delegate.description).toMatch(/e-mail/);
     const structure = API_TOOLS.find((t) => t.name === 'updateWebsiteDirectoryStructure')!;
-    expect([...structure.bodyParams].sort()).toEqual(['categories', 'fields', 'sources']);
+    expect([...structure.bodyParams].sort()).toEqual(['categories', 'fields', 'sections', 'sources']);
+    const sections = structure.inputSchema.properties.sections as {anyOf: {items?: {enum: string[]}}[]};
+    expect(sections.anyOf[0].items!.enum).toEqual(['open_now', 'quick_answers', 'distance']);
     expect(structure.inputSchema.required).toEqual(['website_id']);
     for (const list of structure.bodyParams) expect((structure.inputSchema.properties[list] as {default?: unknown}).default ?? null, list).toBeNull();
     expect(API_TOOLS.some((t) => t.name === 'setDomainNameservers')).toBe(false);
