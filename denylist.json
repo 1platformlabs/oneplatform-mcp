@@ -21,6 +21,7 @@
     "/api/v1/sites"
   ],
   "operationIds": [
+    "listStorePresets",
     "createInvoice",
     "cancelInvoice",
     "dispatchDelivery",
