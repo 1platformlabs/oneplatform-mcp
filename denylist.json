@@ -23,6 +23,8 @@
   "operationIds": [
     "createInvoice",
     "cancelInvoice",
+    "connectWebsiteCustomDomain",
+    "cancelWebsiteCustomDomain",
     "dispatchDelivery",
     "createBalanceTopup",
     "refundPaymentTransaction",
@@ -98,9 +100,7 @@
     "generateContentArticle",
     "createContentPlan",
     "archiveContentPlan",
-    "publishStoreBlogArticle",
-    "connectWebsiteCustomDomain",
-    "cancelWebsiteCustomDomain"
+    "publishStoreBlogArticle"
   ],
   "reviewedResponseKeys": {
     "$comment": "Response keys that match the sensitive pattern and were reviewed as NOT secret. Anything else matching must be in the tool's redact[] (T-22).",
