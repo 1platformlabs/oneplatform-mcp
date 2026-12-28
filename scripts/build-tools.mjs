@@ -166,12 +166,15 @@ const under = (path, prefix) => path === prefix || path.startsWith(`${prefix}/`)
  * `readExceptions` opens single reads under a denied prefix (oneplatform-mcp#52).
  * operationId, exact path and GET must all match, so a write or a new operation
  * under the prefix stays denied; `operationIds` always wins over an exception.
+ * `writeExceptions` does the same for single writes under `writePathPrefixes`
+ * (registerDomain, owner's decision 2026-12-27), and never under `pathPrefixes`.
  */
 export function deniedBy(denylist, operationId, path, method = 'GET') {
   if (denylist.operationIds.includes(operationId)) return `operationId ${operationId}`;
   if (method === 'GET' && (denylist.readExceptions ?? []).some((e) => e.operationId === operationId && e.path === path)) return undefined;
   const prefix = denylist.pathPrefixes.find((p) => under(path, p));
   if (prefix) return `path prefix ${prefix}`;
+  if ((denylist.writeExceptions ?? []).some((e) => e.operationId === operationId && e.path === path && e.method === method)) return undefined;
   const writePrefix = method !== 'GET' ? (denylist.writePathPrefixes ?? []).find((p) => under(path, p)) : undefined;
   return writePrefix ? `write under ${writePrefix}` : undefined;
 }
@@ -230,9 +233,9 @@ const REQUEST_ID = {
   type: 'string',
   minLength: 8,
   maxLength: 128,
-  description: 'An id you make up for one piece the person confirmed (a UUID is fine). Send the SAME one on every retry of that piece.',
+  description: 'An id you make up for one order the person confirmed (a UUID is fine). Send the SAME one on every retry of that order.',
 };
-const REQUEST_ID_NOTE = 'Retries: after a timeout or an error, send the call again with the SAME request_id and the same content; it returns the existing order instead of ordering (and charging) a second one. Use a new request_id only for a new piece the person asked for. The same request_id with different content answers 409.';
+const REQUEST_ID_NOTE = 'Retries: after a timeout or an error, send the call again with the SAME request_id and the same content; it returns the existing order instead of ordering (and charging) a second one. Use a new request_id only for a new order the person asked for. The same request_id with different content answers 409.';
 
 /** Why a manifest entry cannot become a tool at all; undefined when it can. The first reason wins. */
 function rejection(entry, found, denylist) {

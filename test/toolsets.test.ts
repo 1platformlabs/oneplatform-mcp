@@ -50,15 +50,21 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
   it('GET bajo un prefijo de escritura se permite; POST se niega', () => {
     expect(deniedBy(denylist, 'getCashOutSummary', '/api/v1/users/cash-out/summary', 'GET')).toBeUndefined();
     expect(deniedBy(denylist, 'requestCashOutPayout', '/api/v1/users/cash-out/payouts', 'POST')).toMatch(/write under/);
-    expect(deniedBy(denylist, 'registerDomain', '/api/v1/domains', 'POST')).toMatch(/write under/);
+    for (const [operationId, path, method] of [
+      ['transferDomain', '/api/v1/domains/transfer', 'POST'], ['renewDomain', '/api/v1/domains/{domain_id}/renew', 'POST'],
+      ['setDomainContact', '/api/v1/domains/contact', 'PUT'],
+      // The exception is exact: another path, method or operation stays denied.
+      ['registerDomain', '/api/v1/domains/transfer', 'POST'], ['registerDomain', '/api/v1/domains', 'PUT'], ['otherOperation', '/api/v1/domains', 'POST'],
+    ]) expect(deniedBy(denylist, operationId, path, method), `${operationId} ${method} ${path}`).toMatch(/write under/);
+    expect(deniedBy(denylist, 'registerDomain', '/api/v1/domains', 'POST')).toBeUndefined();
     // oportunidades-de-busqueda: measured numbers come from a measuring job, never from a model.
     expect(deniedBy(denylist, 'saveProspectingRecordMeasurements', '/api/v1/prospecting/goals/x/records/measurements', 'POST')).toMatch(/operationId/i);
     // autoridad-de-marca: it charges balance and writes to third parties. Its reads are out too.
     expect(deniedBy(denylist, 'listAuthorityWatches', '/api/v1/authority/watches', 'GET')).toMatch(/path prefix/);
     expect(deniedBy(denylist, 'approveAuthorityAction', '/api/v1/authority/actions/x/approve', 'POST')).toMatch(/path prefix/);
   });
-  it('el manifiesto no puede sumar un retiro ni un registro de dominio', () => {
-    for (const operationId of ['requestCashOutPayout', 'registerDomain', 'renewDomain']) {
+  it('el manifiesto no puede sumar un retiro ni renovar un dominio', () => {
+    for (const operationId of ['requestCashOutPayout', 'renewDomain']) {
       const {errors} = buildTools(loadSpec(specFile), {tools: [{operationId, readOnly: false, toolset: 'payouts'}]}, denylist);
       expect(errors.join()).toMatch(/denylist/);
     }
@@ -92,7 +98,7 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
       'listWebsiteDirectoryListings', 'listWebsiteDirectoryReports', 'listWebsitePages', 'listWebsiteReferrals'];
     for (const name of content) expect(siteTools.find((t) => t.name === name)?.readOnly, name).toBe(true);
     expect(siteTools.filter((t) => !t.readOnly).map((t) => t.name).sort()).toEqual(['checkWebsiteBlogProvisioning', 'createSelfServiceBlog',
-      'delegateWebsiteDomain', 'importWebsiteDirectoryListings', 'updateWebsiteDirectoryStructure']);
+      'delegateWebsiteDomain', 'importWebsiteDirectoryListings', 'startTenantProvisioning', 'updateWebsiteDirectoryStructure']);
   });
   it('mcp-sitios-de-contenido: delegar no acepta nameservers y la estructura no puede tocar otra cosa', () => {
     const delegate = API_TOOLS.find((t) => t.name === 'delegateWebsiteDomain')!;
@@ -173,7 +179,7 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
       ['getDataCatalog', true], ['listDataDashboards', true], ['queryData', true],
     ]);
   });
-  it('las escrituras del manifiesto son exactamente las revisadas (ninguna factura ni mueve dinero; la única que cobra en el acto es searchKnowledge, con su precio en la descripción)', () => {
+  it('las escrituras del manifiesto son exactamente las revisadas (ninguna factura; las que cobran en el acto son searchKnowledge y registerDomain, y su descripción lo dice)', () => {
     expect(API_TOOLS.filter((t) => !t.readOnly).map((t) => t.name).sort()).toEqual([
       // registerEmbedDomain y removeEmbedDomain (dominios-para-cobro-embebido) abren una solicitud al equipo; no cobran ni mueven dinero.
       // installCatalogTemplate y setAgentBudget (mcp-sitios-de-contenido) autorizan un tope de gasto, no cobran: su descripción lo dice.
@@ -183,10 +189,14 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
       // createStudioOrder (oneplatform-mcp#27, decisión del dueño): el pedido no cobra al crearse; se cobra al entregar.
       'createSocialPost', 'createStudioOrder', 'createSubscriptionInvitation', 'createSubscriptionPlan', 'createSubtask', 'createTask', 'createTerminalRequest',
       'delegateWebsiteDomain', 'importProspectingProspects', 'importWebsiteDirectoryListings', 'installCatalogTemplate', 'publishSubscriptionPlan',
-      'reassignAppointment', 'registerEmbedDomain', 'removeEmbedDomain', 'rescheduleAppointment', 'rescheduleSocialPost',
+      'reassignAppointment',
+      // registerDomain (decisión del dueño, 2026-12-27) cobra en el acto: exige expected_total y request_id.
+      'registerDomain', 'registerEmbedDomain', 'removeEmbedDomain', 'rescheduleAppointment', 'rescheduleSocialPost',
       // reviewContentKeyword (oneplatform-mcp#58) sólo descarta: `restrict` deja status=rejected; aprobar, que termina en un artículo cobrado, queda fuera.
       'reviewContentKeyword', 'searchKnowledge',
-      'setAgentBudget', 'setAgentWebsites', 'stopAgentRun', 'submitSocialPost', 'updateAgent', 'updateBranch', 'updateCoupon', 'updateCustomer',
+      'setAgentBudget', 'setAgentWebsites',
+      // startTenantProvisioning sólo crea sitios de contenido propios, sobre un dominio ya comprado.
+      'startTenantProvisioning', 'stopAgentRun', 'submitSocialPost', 'updateAgent', 'updateBranch', 'updateCoupon', 'updateCustomer',
       'updateSocialPost', 'updateSubscriptionPlan', 'updateSubtaskStatus', 'updateTask', 'updateTelemetryIssue', 'updateTerminalRequest',
       'updateWebsiteDirectoryStructure',
     ]);

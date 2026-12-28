@@ -366,6 +366,20 @@
       "toolset": "domains"
     },
     {
+      "operationId": "registerDomain",
+      "readOnly": false,
+      "toolset": "domains",
+      "omit": [
+        "owner_user_id",
+        "nameservers"
+      ],
+      "require": [
+        "expected_total"
+      ],
+      "idempotencyKey": true,
+      "note": "BUYS the domain: charges the balance right away and is not refundable. Confirm the exact domain, the years, today's price and the renewal price with the person first. Send as expected_total the `register_totals` value checkDomainAvailability gives for those years: if the price went up, the API answers 409 and charges nothing. It needs the registrant contact already saved in the dashboard."
+    },
+    {
       "operationId": "getDomainTldPricing",
       "readOnly": true,
       "toolset": "domains"
@@ -1123,6 +1137,36 @@
       "note": "Tell the person first that e-mail and any other DNS record kept at the domain's current nameservers stop applying. `previous_nameservers` is what it used before (empty = the default ones). Then run checkWebsiteBlogProvisioning."
     },
     {
+      "operationId": "startTenantProvisioning",
+      "readOnly": false,
+      "toolset": "sites",
+      "omit": [
+        "owner_user_id",
+        "site_name",
+        "wordpress",
+        "storefront"
+      ],
+      "require": [
+        "domain"
+      ],
+      "restrict": {
+        "kind": [
+          "content"
+        ]
+      },
+      "note": "Creates a catalogue site (library, streaming, podcast…) on a domain the person already owns (listDomains); it never buys one. It points the domain, creates the site with its app and sends the owner an e-mail. It answers at once with a job: follow it with getTenantProvisioning. For a blog or a directory use createSelfServiceBlog."
+    },
+    {
+      "operationId": "getTenantProvisioning",
+      "readOnly": true,
+      "toolset": "sites"
+    },
+    {
+      "operationId": "listTenantProvisioning",
+      "readOnly": true,
+      "toolset": "sites"
+    },
+    {
       "operationId": "updateWebsiteDirectoryStructure",
       "readOnly": false,
       "toolset": "sites",
@@ -1177,7 +1221,9 @@
       "readOnly": false,
       "toolset": "agents",
       "restrict": {
-        "status": ["rejected"]
+        "status": [
+          "rejected"
+        ]
       },
       "note": "This tool only DISCARDS a topic so no article is written from it. Approving a topic, or bringing back a discarded one, is done by a person in the dashboard, because approved topics become articles that are charged. Read getContentPlan first and tell the person which topics you will discard."
     },
