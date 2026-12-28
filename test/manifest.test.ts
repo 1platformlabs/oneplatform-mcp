@@ -274,3 +274,11 @@ describe('restrict: sólo algunos valores de un enum (oneplatform-mcp#58)', () =
     expect(build(restrict, extra).errors.join()).toMatch(message);
   });
 });
+
+describe('blog-con-video-del-estudio: a video is placed in a store article only from the panel', () => {
+  it('placing it is denied, reading the studio library is not', () => {
+    expect(denylist.operationIds).toContain('placeStudioAssetInBlog');
+    expect(API_TOOLS.map((t) => t.name)).not.toContain('placeStudioAssetInBlog');
+    expect(API_TOOLS.map((t) => t.name)).toContain('listStudioAssets');
+  });
+});
