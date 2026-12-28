@@ -3280,6 +3280,119 @@ export const API_TOOLS: ApiTool[] = [
     }
   },
   {
+    "name": "registerDomain",
+    "method": "POST",
+    "path": "/api/v1/domains",
+    "readOnly": false,
+    "toolset": "domains",
+    "omit": [
+      "owner_user_id",
+      "nameservers"
+    ],
+    "redact": [],
+    "pathParams": [],
+    "queryParams": [],
+    "bodyParams": [
+      "expected_charge",
+      "expected_charge_currency",
+      "domain",
+      "years",
+      "whois_privacy",
+      "auto_renew",
+      "expected_total"
+    ],
+    "pathPatterns": {},
+    "require": [
+      "expected_total"
+    ],
+    "idempotencyKey": true,
+    "description": "Register a new domain\n\nRegister a domain using your One Platform balance.\n\nBUYS the domain: charges the balance right away and is not refundable. Confirm the exact domain, the years, today's price and the renewal price with the person first. Send as expected_total the `register_totals` value checkDomainAvailability gives for those years: if the price went up, the API answers 409 and charges nothing. It needs the registrant contact already saved in the dashboard.\n\nRetries: after a timeout or an error, send the call again with the SAME request_id and the same content; it returns the existing order instead of ordering (and charging) a second one. Use a new request_id only for a new order the person asked for. The same request_id with different content answers 409.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_charge": {
+          "anyOf": [
+            {
+              "type": "number",
+              "maximum": 100000000,
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The total you were shown in the currency of the balance (`balance_price`). If the charge is now higher, or in another currency, the purchase is refused with 409 `DOMAIN_PRICE_CHANGED` and nothing is charged; if it is the same or lower, the current amount is charged. Omit to charge the current amount."
+        },
+        "expected_charge_currency": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 3,
+              "minLength": 3
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Currency of `expected_charge` (ISO 4217)"
+        },
+        "domain": {
+          "type": "string",
+          "maxLength": 253,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,62}\\.[A-Za-z]{2,63}(\\.[A-Za-z]{2,63})?$",
+          "description": "Domain name to register (e.g. example.com)"
+        },
+        "years": {
+          "type": "integer",
+          "maximum": 10,
+          "minimum": 1,
+          "description": "Registration period in years",
+          "default": 1
+        },
+        "whois_privacy": {
+          "type": "boolean",
+          "description": "Enable WHOIS privacy protection",
+          "default": true
+        },
+        "auto_renew": {
+          "type": "boolean",
+          "description": "Enable automatic renewal",
+          "default": false
+        },
+        "expected_total": {
+          "description": "The total you were shown for these years (`register_totals[years]` of the check or suggestions answer). If the price went up meanwhile the registration is refused with 409 `DOMAIN_PRICE_CHANGED` and nothing is charged; if it is the same or lower, the current price is charged. Omit to charge the current price.",
+          "anyOf": [
+            {
+              "type": "number",
+              "maximum": 100000,
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+            }
+          ]
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128,
+          "description": "An id you make up for one order the person confirmed (a UUID is fine). Send the SAME one on every retry of that order."
+        }
+      },
+      "required": [
+        "domain",
+        "expected_total",
+        "request_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "getDomainTldPricing",
     "method": "GET",
     "path": "/api/v1/domains/pricing",
@@ -8838,7 +8951,7 @@ export const API_TOOLS: ApiTool[] = [
       "expected_amount"
     ],
     "idempotencyKey": true,
-    "description": "Order a piece from a template\n\nMultipart: `template_id`, `prompt`, `options` (JSON), `expected_amount` (the price you were shown), optional `recreation_of`, optional `presenter_id` (one of YOUR approved presenters, when the template takes one) and 1-5 `photos` (JPEG/PNG/WebP, ≤10 MB each, checked by their bytes). Nothing is charged now: the price is sealed and charged when the piece is delivered. Send an `Idempotency-Key` header (16-64 printable characters) to retry safely: the same key and content return the same order.\n\nOrders a studio piece. Confirm the price with the person first: send as expected_amount the price listStudioTemplates shows for that template (in the balance currency, fee included). Nothing is charged when ordering: that sealed price is charged from the balance when the piece is delivered. Photos travel as base64 text (JPEG, PNG or WebP, 1 to 5, 10 MB in total), never as a URL. listStudioOrders shows what was already ordered.\n\nRetries: after a timeout or an error, send the call again with the SAME request_id and the same content; it returns the existing order instead of ordering (and charging) a second one. Use a new request_id only for a new piece the person asked for. The same request_id with different content answers 409.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "description": "Order a piece from a template\n\nMultipart: `template_id`, `prompt`, `options` (JSON), `expected_amount` (the price you were shown), optional `recreation_of`, optional `presenter_id` (one of YOUR approved presenters, when the template takes one) and 1-5 `photos` (JPEG/PNG/WebP, ≤10 MB each, checked by their bytes). Nothing is charged now: the price is sealed and charged when the piece is delivered. Send an `Idempotency-Key` header (16-64 printable characters) to retry safely: the same key and content return the same order.\n\nOrders a studio piece. Confirm the price with the person first: send as expected_amount the price listStudioTemplates shows for that template (in the balance currency, fee included). Nothing is charged when ordering: that sealed price is charged from the balance when the piece is delivered. Photos travel as base64 text (JPEG, PNG or WebP, 1 to 5, 10 MB in total), never as a URL. listStudioOrders shows what was already ordered.\n\nRetries: after a timeout or an error, send the call again with the SAME request_id and the same content; it returns the existing order instead of ordering (and charging) a second one. Use a new request_id only for a new order the person asked for. The same request_id with different content answers 409.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -8908,7 +9021,7 @@ export const API_TOOLS: ApiTool[] = [
           "type": "string",
           "minLength": 8,
           "maxLength": 128,
-          "description": "An id you make up for one piece the person confirmed (a UUID is fine). Send the SAME one on every retry of that piece."
+          "description": "An id you make up for one order the person confirmed (a UUID is fine). Send the SAME one on every retry of that order."
         }
       },
       "required": [
@@ -11211,6 +11324,163 @@ export const API_TOOLS: ApiTool[] = [
       "required": [
         "website_id"
       ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "startTenantProvisioning",
+    "method": "POST",
+    "path": "/api/v1/provisioning/tenants",
+    "readOnly": false,
+    "toolset": "sites",
+    "omit": [
+      "owner_user_id",
+      "site_name",
+      "wordpress",
+      "storefront"
+    ],
+    "redact": [],
+    "pathParams": [],
+    "queryParams": [],
+    "bodyParams": [
+      "domain",
+      "kind",
+      "primary_archetype",
+      "secondary_archetypes",
+      "language",
+      "search_console_owners"
+    ],
+    "pathPatterns": {},
+    "require": [
+      "domain"
+    ],
+    "restrict": {
+      "kind": [
+        "content"
+      ]
+    },
+    "description": "Creates a catalogue site (library, streaming, podcast…) on a domain the person already owns (listDomains); it never buys one. It points the domain, creates the site with its app and sends the owner an e-mail. It answers at once with a job: follow it with getTenantProvisioning. For a blog or a directory use createSelfServiceBlog.\n\nProvision a new Atlas tenant (one click, async)\n\nStart the asynchronous provisioning of a new Atlas tenant (dashboard + app) for a domain.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "domain": {
+          "description": "FQDN of the tenant (e.g. bajaebooks.app). Optional ONLY where `GET /provisioning/options` answers `domain_optional: true`: the site is then served on a preview address derived from `site_name`. Everywhere else a body with `site_name` and no `domain` returns 422 `PROVISIONING_DOMAIN_REQUIRED`; sending neither (or both) is a request validation error (422 without `code`).",
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "content"
+          ],
+          "description": "What kind of site a provisioning job builds — WTB-06.\n\n``CONTENT`` is the value every job had before this existed, so it is\nthe default everywhere and the flow it names is byte-identical to\nwhat shipped: a job with no ``kind`` is a content site, and nothing\nabout it changes."
+        },
+        "primary_archetype": {
+          "type": "string",
+          "description": "Main content archetype the tenant is provisioned with, driving its default catalog and behaviour.",
+          "default": "library"
+        },
+        "secondary_archetypes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "description": "Additional archetypes enabled for the tenant alongside `primary_archetype`."
+        },
+        "language": {
+          "type": "string",
+          "enum": [
+            "es",
+            "en"
+          ],
+          "description": "The language the built site speaks — SLG-01.\n\n``ES`` is the default because it is what every kind already built\nbefore this existed: the content facade defaults ``default_locale``\nto ``es``, and the WordPress wizard defaults ``site_language`` to\n``spanish``. A job with no ``language`` therefore describes the site\nit actually produced, and needs no backfill.\n\nTwo values, not an open string: each downstream facade accepts a\ndifferent vocabulary (``es``/``en`` for the content and store\nproducts, ``spanish``/``english`` for the WordPress bootstrap), and\nthe mapping between them only exists for these two."
+        },
+        "search_console_owners": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string",
+                "format": "email"
+              },
+              "type": "array",
+              "maxItems": 10
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Google accounts to grant access to the new site's search data. Omit to create the site exactly as before."
+        }
+      },
+      "required": [
+        "domain",
+        "kind"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "getTenantProvisioning",
+    "method": "GET",
+    "path": "/api/v1/provisioning/tenants/{job_id}",
+    "readOnly": true,
+    "toolset": "sites",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "job_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "Get provisioning job status\n\nPoll the status of a single Atlas tenant-provisioning job, including the per-step progress and, once finished, its result.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "job_id": {
+          "type": "string",
+          "description": "Provisioning job id"
+        }
+      },
+      "required": [
+        "job_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "listTenantProvisioning",
+    "method": "GET",
+    "path": "/api/v1/provisioning/tenants",
+    "readOnly": true,
+    "toolset": "sites",
+    "omit": [],
+    "redact": [],
+    "pathParams": [],
+    "queryParams": [
+      "limit",
+      "skip"
+    ],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "List the caller's own provisioning jobs\n\nList the Atlas tenant-provisioning jobs the caller owns, most recent first, with simple `skip`/`limit` pagination — the \"My websites\" listing.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "maximum": 100,
+          "minimum": 1,
+          "description": "Maximum number of jobs to return (1–100, default 20).",
+          "default": 20
+        },
+        "skip": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Number of jobs to skip from the start of the result set (default 0).",
+          "default": 0
+        }
+      },
+      "required": [],
       "additionalProperties": false
     }
   },

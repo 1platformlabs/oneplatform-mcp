@@ -21,7 +21,7 @@ documentation itself is written in Spanish. With keys, the server adds the API t
 | `sites` | Sites, articles, generation jobs, categories and search performance; content sites: modules, referral links and clicks, standard pages, theme, publishing conditions, directory listings and reports (read), and **import directory listings** (always rehearse with `dry_run` first); **create** a site on a domain you own, read and **check** its connection, **point** its domain where the platform asked, and **set** the directory's categories, fields and sources |
 | `analytics` | Analytics status, property, streams, dimensions, key events, tag and metrics; ad status, accounts, revenue, alerts and policy issues; heatmap sites, maps and snapshots (read only) |
 | `email` | Transactional email senders, templates, quota and messages; business email conversations, per-address mailbox (`address_id`, `folder`) and per-folder counts |
-| `domains` | Domains, availability, prices, transfers and email records (read only) |
+| `domains` | Domains, availability, prices, transfers and email records; **buy** a domain (charges the balance right away) |
 | `telemetry` | Projects, errors, latest event, logs, performance and usage; **mark an error** as resolved or ignored |
 | `sales` | Readiness, channels, offers, leads, board and funnel report |
 | `agents` | Agents, catalog, tools, budget, runs and pending actions; read one agent and **edit** it (name, persona, instructions); **stop** a run; **install** one from the catalog, assign its sites, set its **budget** (authorizes spending) and its target keywords; read the **content plans** with their topics and **discard** a topic (approving it stays in the dashboard); knowledge base sources, usage and sync selection, and **try a search** in it (charged per search) |
@@ -40,7 +40,9 @@ All toolsets are listed by default. For a client that supports few tools, pick t
 aliases.
 
 Writes (in bold) do not charge balance on the spot, do not issue tax documents and do not move money, and the
-client asks for confirmation before running them. Three known exceptions, the same as in the dashboard: booking,
+client asks for confirmation before running them. Four known exceptions, the same as in the dashboard: buying a domain
+(`registerDomain`) charges the balance right away and demands the confirmed price (`expected_total`; if it went up nothing is charged) and a
+`request_id` so a retry does not buy twice; booking,
 moving or cancelling a visit sends the scheduling notices to the person and the advisor, scheduling a post
 queues it to go out on the network on the chosen date, when it is charged (cancelling it before costs nothing), and
 a knowledge base search (`searchKnowledge`) charges one search from the balance on every call, also when nothing is
@@ -53,9 +55,9 @@ stay outside; a store's coupons can be read but are edited only in the dashboard
 charged and deleting does not refund it) and changing which FAQs and sites stay in sync also stay outside. In `social` the tools work on the
 person's own portfolio: the MCP does not forward the header to act on someone else's portfolio. Making a draft from a studio piece, a site blog post or a sales offer stays in the dashboard (those drafts are
 recorded as made there; an agent writes its own draft with `createSocialPost`), and so do the balance forecast and
-turning a comment into a sales lead. In content sites, buying a domain, choosing nameservers, switching modules on or off, writing referral links, pages, themes and single listings, settling reports, and the public `/sites/{slug}` reads stay outside. The exact list is in
+turning a comment into a sales lead. In content sites, transferring or renewing a domain, choosing nameservers, switching modules on or off, writing referral links, pages, themes and single listings, settling reports, and the public `/sites/{slug}` reads stay outside. The exact list is in
 [`tools.manifest.json`](tools.manifest.json) and what can never be exposed, in [`denylist.json`](denylist.json):
-administration, credentials, webhooks, charges, tax issuance and money movements. Payouts and domains are read only (`delegateWebsiteDomain` only sends the nameservers the site's own check asked for). Triggering an agent run, building one from scratch, deleting agents or keywords, approving a content plan topic, creating or archiving a plan and writing an article on demand stay outside.
+administration, credentials, webhooks, charges, tax issuance and money movements. Payouts are read only; the only domain write is the purchase (`delegateWebsiteDomain` only sends the nameservers the site's own check asked for). `startTenantProvisioning` creates a catalogue site on a domain you own (content only, never a store); follow it with `getTenantProvisioning`. Triggering an agent run, building one from scratch, deleting agents or keywords, approving a content plan topic, creating or archiving a plan and writing an article on demand stay outside.
 
 “Resend link” (`sendPaymentLinkAgain`, VD-30) is explicitly excluded: it emails a customer and needs a person's
 action in the dashboard. The `data` toolset only keeps reads. The idempotent creation of the starter dashboard
