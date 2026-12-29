@@ -10,6 +10,13 @@ const denylist = JSON.parse(readFileSync(new URL('../denylist.json', import.meta
 const specFile = new URL('../openapi/1platform-api.json', import.meta.url);
 const haveSpec = existsSync(specFile);
 
+describe('bower-temas-registro-y-versiones: the looks of a new store are not a tool', () => {
+  it('startTenantProvisioning only creates content sites here, so the list would feed nothing', () => {
+    expect(denylist.operationIds).toContain('listStorePresets');
+    expect(API_TOOLS.map((tool) => tool.name)).not.toContain('listStorePresets');
+  });
+});
+
 describe('T-8 the manifest is a subset of the spec and does not touch the denylist', () => {
   it.runIf(haveSpec)('every operationId exists and none is denied', () => {
     const {tools, errors} = buildTools(loadSpec(specFile), manifest, denylist);
