@@ -52,6 +52,20 @@ describe('T-8 the manifest is a subset of the spec and does not touch the denyli
   });
 });
 
+describe('dominio-nuevo-para-sitio-existente D-15: the domain of a site is read, never changed', () => {
+  it('connecting and cancelling a custom domain are denied, reading the site is not', () => {
+    for (const id of ['connectWebsiteCustomDomain', 'cancelWebsiteCustomDomain']) {
+      expect(denylist.operationIds).toContain(id);
+      expect(API_TOOLS.map((t) => t.name)).not.toContain(id);
+    }
+    expect(API_TOOLS.map((t) => t.name)).toEqual(expect.arrayContaining(['listMyWebsites', 'getWebsite']));
+  });
+  it.runIf(haveSpec)('both ids exist in the spec: a renamed operation would leave the denial empty', () => {
+    const ops = indexOperations(loadSpec(specFile));
+    expect(ops.has('connectWebsiteCustomDomain') && ops.has('cancelWebsiteCustomDomain')).toBe(true);
+  });
+});
+
 describe('T-9 no header parameter reaches an input schema', () => {
   it('no Authorization, x-user-token or Idempotency-Key', () => {
     for (const tool of API_TOOLS) {
