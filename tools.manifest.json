@@ -936,7 +936,7 @@
         }
       },
       "idempotencyKey": true,
-      "note": "Orders a studio piece. Confirm the price with the person first: send as expected_amount the price listStudioTemplates shows for that template (in the balance currency, fee included). Nothing is charged when ordering: that sealed price is charged from the balance when the piece is delivered. Photos travel as base64 text (JPEG, PNG or WebP, 1 to 5, 10 MB in total), never as a URL. listStudioOrders shows what was already ordered."
+      "note": "Orders a studio piece. Confirm the price with the person first: send as expected_amount the price listStudioTemplates shows for that template (in the balance currency, fee included). Nothing is charged when ordering: that sealed price is charged from the balance when the piece is delivered. Photos travel as base64 text (JPEG, PNG or WebP, up to 5, 10 MB in total), never as a URL; when the template's photos_max is 0, leave photos out and send only the prompt. listStudioOrders shows what was already ordered."
     },
     {
       "operationId": "listProspectingGoals",
