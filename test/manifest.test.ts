@@ -303,3 +303,11 @@ describe('blog-con-video-del-estudio: a video is placed in a store article only 
     expect(API_TOOLS.map((t) => t.name)).toContain('listStudioAssets');
   });
 });
+
+describe('social-page-profile: the public profile of a page is read here and changed only in the panel', () => {
+  it('reading it is a tool, changing it is denied', () => {
+    expect(denylist.operationIds).toContain('updateSocialAccountPageProfile');
+    expect(API_TOOLS.map((tool) => tool.name)).not.toContain('updateSocialAccountPageProfile');
+    expect(API_TOOLS.find((tool) => tool.name === 'getSocialAccountPageProfile')).toMatchObject({readOnly: true, toolset: 'social'});
+  });
+});

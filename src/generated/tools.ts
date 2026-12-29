@@ -7220,6 +7220,36 @@ export const API_TOOLS: ApiTool[] = [
     }
   },
   {
+    "name": "getSocialAccountPageProfile",
+    "method": "GET",
+    "path": "/api/v1/social/accounts/{account_id}/page-profile",
+    "readOnly": true,
+    "toolset": "social",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "account_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "Public profile of a connected page\n\nDescription, website, profile picture and cover photo of a page, read from the network at this moment. Only Facebook pages (`page_profile_editable` in `GET /social/accounts`); other networks answer 409 `social_page_profile_unavailable`. Image addresses are temporary: do not store them. Workspace administrators only. Rate limit: 240/minute.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "account_id": {
+          "type": "string",
+          "maxLength": 24,
+          "description": "Account id, as listed by `GET /social/accounts`."
+        }
+      },
+      "required": [
+        "account_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "listSocialPosts",
     "method": "GET",
     "path": "/api/v1/social/posts",
