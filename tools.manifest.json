@@ -773,6 +773,11 @@
       "toolset": "social"
     },
     {
+      "operationId": "getSocialAccountPageProfile",
+      "readOnly": true,
+      "toolset": "social"
+    },
+    {
       "operationId": "listSocialPosts",
       "readOnly": true,
       "toolset": "social"
