@@ -20,13 +20,13 @@ documentation itself is written in Spanish. With keys, the server adds the API t
 | `shipping` | Shipments and the courier catalogue of states and cities (read only: the MCP does not dispatch) |
 | `sites` | Sites, articles, generation jobs, categories and search performance; content sites: modules, referral links and clicks, standard pages, theme, publishing conditions, directory listings and reports (read), and **import directory listings** (always rehearse with `dry_run` first); **create** a site on a domain you own, read and **check** its connection, **point** its domain where the platform asked, and **set** the directory's categories, fields and sources |
 | `analytics` | Analytics status, property, streams, dimensions, key events, tag and metrics; ad status, accounts, revenue, alerts and policy issues; heatmap sites, maps and snapshots (read only) |
-| `email` | Transactional email senders, templates, quota and messages; business email conversations, per-address mailbox (`address_id`, `folder`) and per-folder counts |
+| `email` | Transactional email senders, templates, quota and messages; business email conversations, per-address mailbox (`address_id`, `folder`) and per-folder counts; a domain's addresses; **send** a new conversation and **reply** to one |
 | `domains` | Domains, availability, prices, transfers and email records; **buy** a domain (charges the balance right away) |
 | `telemetry` | Projects, errors, latest event, logs, performance and usage; **mark an error** as resolved or ignored |
 | `sales` | Readiness, channels, offers, leads, board and funnel report |
 | `agents` | Agents, catalog, tools, budget, runs and pending actions; read one agent and **edit** it (name, persona, instructions); **stop** a run; **install** one from the catalog, assign its sites, set its **budget** (authorizes spending) and its target keywords; read the **content plans** with their topics and **discard** a topic (approving it stays in the dashboard); knowledge base sources, usage and sync selection, and **try a search** in it (charged per search) |
 | `scheduling` | Calendar, visits, free slots, advisors and booking links; **book, move, reassign, complete and cancel** a visit; **get** the booking link of a record or an offer's own link (without revoking the current one) |
-| `social` | Settings, portfolios, connected accounts, a page's public profile, posts, calendar, comments, analytics and approvals; **create and edit** a draft, **schedule** (or send for approval), **move** and **cancel** a post |
+| `social` | Settings, portfolios, connected accounts, a page's public profile, posts, calendar, comments, analytics and approvals; **upload** an image; **create and edit** a draft, **schedule** (or send for approval), **move** and **cancel** a post; **invite** an editor to the own portfolio and **accept** an invitation; **change** a page's description and website |
 | `tasks` | Tasks, subtasks, the available-subtasks inbox and files; **create, edit and assign** tasks, **create** subtasks and **take or complete** a subtask |
 | `studio` | Creative studio template catalog, orders, delivered pieces and their links, debts and presenters; **order** a piece (charged when it is delivered; photos as base64, never a URL) |
 | `prospecting` | Goals, readiness, funnel, metrics and prospect list **without contact data**; **add** and **import** prospects (the MCP never approves or sends messages) |
@@ -47,15 +47,23 @@ moving or cancelling a visit sends the scheduling notices to the person and the 
 queues it to go out on the network on the chosen date, when it is charged (cancelling it before costs nothing), and
 a knowledge base search (`searchKnowledge`) charges one search from the balance on every call, also when nothing is
 found (US$0.02 at the time of writing; the tool description states it).
+Sending e-mail (`createMailThread`, `replyToMailThread`) reaches other people and cannot be unsent: the tool tells the
+model to show recipients, subject and body first; it takes plain text only, without hidden copies or attachments. A new
+conversation demands a `request_id`; a reply has no retry key in the API, so read the thread before sending again.
+`createSocialPost` and `createCoupon` demand a `request_id` too, so a retry does not create a second one.
+`updateSocialAccountPageProfile` is public at once: the server reads the page first, writes nothing if it cannot, and
+answers with the previous values.
 Publishing right away, approving, replying to comments and paying stay outside the MCP. Ordering a studio piece (`createStudioOrder`) charges nothing on the spot: the price the person confirmed (`expected_amount`) is sealed and charged when the piece is delivered; its 1 to 5 photos travel as base64 text (JPEG, PNG or WebP, 10 MB in total) and the server never downloads a URL. The call demands `expected_amount` and a `request_id` (one per confirmed piece, the same on every retry): the Idempotency-Key is sha256 of the user key and that id, so a retry returns the existing order. A model can only write small images as arguments: large ones need a client that fills the argument from the file. In
 `prospecting`, approving, sending, marking as sent, changing the mode, handing over to sales, excluding companies
 and reading contact data also stay outside: drafts are reviewed by a person in the dashboard. In `coupons`, balance
 redemption, the stores' redemption protocol, batch issuance and creating a store coupon (which may charge its fee)
 stay outside; a store's coupons can be read but are edited only in the dashboard. In the knowledge base, uploading, reindexing and deleting a source (indexing is
 charged and deleting does not refund it) and changing which FAQs and sites stay in sync also stay outside. In `social` the tools work on the
-person's own portfolio: the MCP does not forward the header to act on someone else's portfolio. Making a draft from a studio piece, a site blog post or a sales offer stays in the dashboard (those drafts are
+person's own portfolio unless `space_owner_id` (from `listSocialSpaces`) names one they are an active member of; the API
+applies their role there. Images are uploaded here (JPEG, PNG or WebP, 10 MB); videos, inviting an admin, changing a
+role, removing a member and leaving a portfolio stay in the dashboard. Making a draft from a studio piece, a site blog post or a sales offer stays in the dashboard (those drafts are
 recorded as made there; an agent writes its own draft with `createSocialPost`), and so do the balance forecast and
-turning a comment into a sales lead. Changing a page's public profile (picture, cover, description, website) also stays in the dashboard: it is public at once and the previous value is not kept. In content sites, transferring or renewing a domain, choosing nameservers, switching modules on or off, writing referral links, pages, themes and single listings, settling reports, and the public `/sites/{slug}` reads stay outside. The exact list is in
+turning a comment into a sales lead. A page's picture and cover also stay in the dashboard. In content sites, transferring or renewing a domain, choosing nameservers, switching modules on or off, writing referral links, pages, themes and single listings, settling reports, and the public `/sites/{slug}` reads stay outside. The exact list is in
 [`tools.manifest.json`](tools.manifest.json) and what can never be exposed, in [`denylist.json`](denylist.json):
 administration, credentials, webhooks, charges, tax issuance and money movements. Payouts are read only; the only domain write is the purchase (`delegateWebsiteDomain` only sends the nameservers the site's own check asked for). `startTenantProvisioning` creates a catalogue site on a domain you own (content only, never a store); follow it with `getTenantProvisioning`. Triggering an agent run, building one from scratch, deleting agents or keywords, approving a content plan topic, creating or archiving a plan and writing an article on demand stay outside.
 

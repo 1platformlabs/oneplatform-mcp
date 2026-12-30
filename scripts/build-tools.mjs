@@ -233,9 +233,24 @@ const REQUEST_ID = {
   type: 'string',
   minLength: 8,
   maxLength: 128,
-  description: 'An id you make up for one order the person confirmed (a UUID is fine). Send the SAME one on every retry of that order.',
+  description: 'An id you make up for one thing the person confirmed (a UUID is fine). Send the SAME one on every retry of it.',
 };
-const REQUEST_ID_NOTE = 'Retries: after a timeout or an error, send the call again with the SAME request_id and the same content; it returns the existing order instead of ordering (and charging) a second one. Use a new request_id only for a new order the person asked for. The same request_id with different content answers 409.';
+const REQUEST_ID_NOTE = 'Retries: after a timeout or an error, send the call again with the SAME request_id and the same content; it returns what was already created instead of creating (charging or sending) a second one. Use a new request_id only for something new the person asked for.';
+const SPACE_OWNER_ID = {
+  type: 'string',
+  pattern: '^[0-9a-f]{24}$',
+  description: "Work in somebody else's social portfolio: the owner_user_id listSocialSpaces gives for an active membership. Leave it out for your own.",
+};
+
+/**
+ * Whether the API reads X-Social-Space on this operation (oneplatform-mcp#72).
+ * Not on the list of memberships itself, and writes to the member list are the
+ * owner's own.
+ */
+export function honoursSocialSpace(path, method) {
+  if (!under(path, '/api/v1/social') || under(path, '/api/v1/social/spaces')) return false;
+  return method === 'GET' || !under(path, '/api/v1/social/space');
+}
 
 /** Why a manifest entry cannot become a tool at all; undefined when it can. The first reason wins. */
 function rejection(entry, found, denylist) {
@@ -330,7 +345,7 @@ function checkResponses(spec, responses, redact, denylist, fail) {
 }
 
 /** What this server narrows on top of the API: `require`, `restrict` and `idempotencyKey`. */
-function applyServerRules(input, entry, require) {
+function applyServerRules(input, entry, require, spaceHeader) {
   const {properties, required, bodyParams, queryParams} = input;
   for (const name of require) {
     if (properties[name]) properties[name] = notNull(properties[name]);
@@ -340,6 +355,7 @@ function applyServerRules(input, entry, require) {
     if (problem) input.fail(problem);
   }
   if (entry.idempotencyKey) addField(input, 'request_id', REQUEST_ID, true, 'idempotency');
+  if (spaceHeader) addField(input, 'space_owner_id', SPACE_OWNER_ID, false, 'social space');
 }
 
 function describeTool(entry, found) {
@@ -366,6 +382,7 @@ function optionalKeys(entry, queryDelimiters) {
     ...(entry.require ? {require: entry.require} : {}),
     ...(entry.restrict ? {restrict: entry.restrict} : {}),
     ...(entry.idempotencyKey ? {idempotencyKey: true} : {}),
+    ...(entry.readFirst ? {readFirst: true} : {}),
   };
 }
 
@@ -380,7 +397,8 @@ function buildTool(spec, entry, found, denylist, errors) {
   addBody(input, bodySchema, require);
   checkFieldNames(input, bodySchema, require);
   checkResponses(spec, found.op.responses, redact, denylist, fail);
-  applyServerRules(input, entry, require);
+  const spaceHeader = honoursSocialSpace(found.path, found.method);
+  applyServerRules(input, entry, require, spaceHeader);
   return {
     name: entry.operationId,
     method: found.method,
@@ -394,6 +412,7 @@ function buildTool(spec, entry, found, denylist, errors) {
     bodyParams: input.bodyParams,
     pathPatterns: input.pathPatterns,
     ...optionalKeys(entry, input.queryDelimiters),
+    ...(spaceHeader ? {spaceHeader: true} : {}),
     description: describeTool(entry, found),
     inputSchema: {type: 'object', properties: input.properties, required: [...input.required], additionalProperties: false},
   };
@@ -437,6 +456,10 @@ export interface ApiTool {
   restrict?: Record<string, string[]>;
   /** The tool takes a request_id argument; the server derives the Idempotency-Key from it and the user key. */
   idempotencyKey?: boolean;
+  /** The tool takes space_owner_id, sent as the X-Social-Space header. */
+  spaceHeader?: boolean;
+  /** The same path is read before writing; a failed read writes nothing and the answer carries the old value. */
+  readFirst?: boolean;
   description: string;
   inputSchema: {type: 'object'; properties: Record<string, unknown>; required: string[]; additionalProperties: false};
 }

@@ -351,6 +351,36 @@
       "toolset": "email"
     },
     {
+      "operationId": "listMailAddresses",
+      "readOnly": true,
+      "toolset": "email"
+    },
+    {
+      "operationId": "createMailThread",
+      "readOnly": false,
+      "toolset": "email",
+      "require": [
+        "address_id"
+      ],
+      "omit": [
+        "bcc",
+        "body_html",
+        "attachment_keys"
+      ],
+      "idempotencyKey": true,
+      "note": "SENDS a real e-mail to other people from the business's own address, and it cannot be unsent. Before calling, show the person the sending address (listMailAddresses), every recipient, the subject and the whole body, and send only what they approved."
+    },
+    {
+      "operationId": "replyToMailThread",
+      "readOnly": false,
+      "toolset": "email",
+      "omit": [
+        "body_html",
+        "attachment_keys"
+      ],
+      "note": "SENDS a real e-mail to the people of the conversation, and it cannot be unsent. Before calling, show the person the recipients, the subject and the whole body, and send only what they approved. A reply has no retry key: after a timeout or an error, read it with getMailThread before sending again."
+    },
+    {
       "operationId": "listDomains",
       "readOnly": true,
       "toolset": "domains"
@@ -815,7 +845,47 @@
     {
       "operationId": "createSocialPost",
       "readOnly": false,
+      "toolset": "social",
+      "idempotencyKey": true
+    },
+    {
+      "operationId": "uploadSocialMedia",
+      "readOnly": false,
+      "toolset": "social",
+      "files": {
+        "file": {
+          "maxItems": 1,
+          "maxTotalBytes": 10485760
+        }
+      },
+      "note": "Uploads ONE image (JPEG, PNG or WebP) and answers its id: put it in media_ids of createSocialPost or updateSocialPost. Videos (reels, video stories) are uploaded in the dashboard."
+    },
+    {
+      "operationId": "inviteSocialSpaceMember",
+      "readOnly": false,
+      "toolset": "social",
+      "restrict": {
+        "role": [
+          "editor"
+        ]
+      },
+      "note": "Invites another person to the caller's own social portfolio as EDITOR (writes drafts; cannot connect accounts, approve or spend the balance). Confirm the e-mail address with the person first. Inviting an admin is done by the owner in the dashboard."
+    },
+    {
+      "operationId": "acceptSocialSpaceInvitation",
+      "readOnly": false,
       "toolset": "social"
+    },
+    {
+      "operationId": "updateSocialAccountPageProfile",
+      "readOnly": false,
+      "toolset": "social",
+      "omit": [
+        "picture_media_id",
+        "cover_media_id"
+      ],
+      "readFirst": true,
+      "note": "Changes the description (about) or website of a connected page. The change is PUBLIC AT ONCE: show the person the current value (getSocialAccountPageProfile) next to the new one and wait for their yes. The answer carries `previous`, the profile as it was; write it back to revert. Picture and cover are changed in the dashboard."
     },
     {
       "operationId": "updateSocialPost",
@@ -1031,7 +1101,8 @@
       "omit": [
         "charge_fee"
       ],
-      "toolset": "coupons"
+      "toolset": "coupons",
+      "idempotencyKey": true
     },
     {
       "operationId": "updateCoupon",

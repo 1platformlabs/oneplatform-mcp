@@ -1,0 +1,84 @@
+/** oneplatform-mcp#56, #71, #72, #73, #75: retry keys, media, portfolios, mail and a page's profile. */
+import {describe, expect, it} from 'vitest';
+
+import {API_TOOLS} from '../src/generated/tools.js';
+import {connect, fakeApi, KEYS, type Responder} from './helpers.js';
+
+const OWNER = 'a'.repeat(24);
+const tool = (name: string) => API_TOOLS.find((t) => t.name === name)!;
+
+async function call(name: string, args: Record<string, unknown>, responder?: Responder) {
+  const api = fakeApi(responder);
+  const {client} = await connect({credentials: KEYS, fetch: api.fetch});
+  const result = await client.callTool({name, arguments: args});
+  return {result, sent: api.calls.filter((c) => !c.url.endsWith('/token')), text: (result.content as Array<{text: string}>)[0]!.text};
+}
+
+const draft = {account_ids: [OWNER], text: 'hello', request_id: 'post-0001'};
+const mail = {address_id: OWNER, to: ['person@example.org'], subject: 'Hi', body_text: 'Hello', request_id: 'mail-0001'};
+
+describe('retry keys (#56, #73)', () => {
+  it.each([
+    ['createSocialPost', draft],
+    ['createCoupon', {request_id: 'coupon-0001'}],
+    ['createMailThread', mail],
+  ])('%s sends the same Idempotency-Key on a retry and none without request_id', async (name, args) => {
+    const [a, b] = [await call(name, args), await call(name, args)];
+    expect(a.sent[0]!.headers['idempotency-key']).toMatch(/^[0-9a-f]{64}$/);
+    expect(b.sent[0]!.headers['idempotency-key']).toBe(a.sent[0]!.headers['idempotency-key']);
+    expect(a.sent[0]!.body).not.toContain('request_id');
+    const without = await call(name, {...args, request_id: undefined});
+    expect(without.sent).toHaveLength(0);
+    expect(without.result.isError).toBe(true);
+  });
+});
+
+describe('social portfolios (#72)', () => {
+  it('sends X-Social-Space only when space_owner_id is given, and never in the body', async () => {
+    const own = await call('createSocialPost', draft);
+    expect(own.sent[0]!.headers['x-social-space']).toBeUndefined();
+    const other = await call('createSocialPost', {...draft, space_owner_id: OWNER});
+    expect(other.sent[0]!.headers['x-social-space']).toBe(OWNER);
+    expect(other.sent[0]!.body).not.toContain('space_owner_id');
+  });
+
+  it('refuses a value that is not an id before any request', async () => {
+    const {sent, result} = await call('listSocialPosts', {space_owner_id: 'me\r\nx: 1'});
+    expect(sent).toHaveLength(0);
+    expect(result.isError).toBe(true);
+  });
+
+  it('invites editors only, and never into somebody else’s portfolio', async () => {
+    const admin = await call('inviteSocialSpaceMember', {email: 'person@example.org', role: 'admin'});
+    expect(admin.sent).toHaveLength(0);
+    expect(Object.keys(tool('inviteSocialSpaceMember').inputSchema.properties)).not.toContain('space_owner_id');
+    for (const name of ['updateSocialSpaceMember', 'removeSocialSpaceMember', 'leaveSocialSpace']) expect(tool(name)).toBeUndefined();
+  });
+});
+
+describe('e-mail (#73)', () => {
+  it('says it sends to other people and offers no hidden copy', () => {
+    for (const name of ['createMailThread', 'replyToMailThread']) {
+      expect(tool(name).description).toMatch(/SENDS a real e-mail/);
+      expect(Object.keys(tool(name).inputSchema.properties)).not.toContain('bcc');
+    }
+  });
+});
+
+describe('page profile (#75)', () => {
+  const args = {account_id: OWNER, about: 'new'};
+
+  it('reads first, then writes, and answers with the previous value', async () => {
+    const {sent, text} = await call('updateSocialAccountPageProfile', args, (c) => ({status: 200, body: {data: {about: c.method === 'GET' ? 'old' : 'new'}}}));
+    expect(sent.map((c) => c.method)).toEqual(['GET', 'PATCH']);
+    expect(sent[0]!.body ?? null).toBeNull();
+    expect(JSON.parse(sent[1]!.body!)).toEqual({about: 'new'});
+    expect(JSON.parse(text.slice(text.indexOf('{')))).toMatchObject({previous: {data: {about: 'old'}}, result: {data: {about: 'new'}}});
+  });
+
+  it('writes nothing when the profile cannot be read', async () => {
+    const {sent, result} = await call('updateSocialAccountPageProfile', args, (c) => ({status: c.url.endsWith('/token') ? 200 : 503, body: {}}));
+    expect(sent.map((c) => c.method)).toEqual(['GET']);
+    expect(result.isError).toBe(true);
+  });
+});

@@ -64,6 +64,8 @@ export function truncate(text: string): {text: string; truncated: boolean} {
 /** An argument the server itself demands is missing or malformed: nothing reaches the network. */
 export class ArgumentRejected extends Error {}
 
+const OBJECT_ID = /^[0-9a-f]{24}$/;
+
 const blank = (value: unknown) => value === undefined || value === null || (typeof value === 'string' && !value.trim());
 
 /**
@@ -83,7 +85,12 @@ export function demand(tool: ApiTool, args: Record<string, unknown>): void {
     }
   }
   if (tool.idempotencyKey && !(typeof args.request_id === 'string' && args.request_id.trim().length >= 8)) {
-    throw new ArgumentRejected('"request_id" is required: a text of at least 8 characters, new for each piece the person confirms and the same on every retry of it. Nothing was sent.');
+    throw new ArgumentRejected('"request_id" is required: a text of at least 8 characters, new for each thing the person confirms and the same on every retry of it. Nothing was sent.');
+  }
+  const space = args.space_owner_id;
+  // It becomes a header: only an id may get there.
+  if (tool.spaceHeader && space !== undefined && space !== null && !(typeof space === 'string' && OBJECT_ID.test(space))) {
+    throw new ArgumentRejected('"space_owner_id" must be an owner_user_id from listSocialSpaces. Nothing was sent.');
   }
 }
 
@@ -136,8 +143,16 @@ function encode(tool: ApiTool, body: Record<string, unknown> | undefined, userKe
 }
 
 function timedOut(tool: ApiTool): string {
-  const check = tool.idempotencyKey ? ' The request may have been received: send it again with the SAME request_id and the same content, which returns the existing order instead of creating another.' : '';
+  const check = tool.idempotencyKey ? ' The request may have been received: send it again with the SAME request_id and the same content, which returns what was already created instead of creating another.' : '';
   return JSON.stringify({error: `The One Platform API did not respond in time.${check}`});
+}
+
+function parsed(body: string): unknown {
+  try {
+    return JSON.parse(body);
+  } catch {
+    return body;
+  }
 }
 
 export async function callApi(tool: ApiTool, args: Record<string, unknown>, credentials: Credentials | undefined, deps: ApiDeps): Promise<CallResult> {
@@ -149,17 +164,19 @@ export async function callApi(tool: ApiTool, args: Record<string, unknown>, cred
   const started = Date.now();
   const url = `${deps.apiBase}${prepared.path.replace(/^\/api\/v1/, '')}${prepared.query.size ? `?${prepared.query}` : ''}`;
 
-  const send = async (): Promise<CallResult> => {
+  const spaceHeaders: Record<string, string> = tool.spaceHeader && typeof args.space_owner_id === 'string' ? {'x-social-space': args.space_owner_id} : {};
+
+  const send = async (method = tool.method, body: string | FormData | null | undefined = payload.body): Promise<CallResult> => {
     const user = await deps.broker.userToken(appKey, userKey);
     if (!user.ok) return {status: user.status, body: user.body, truncated: false};
     const app = await deps.broker.appToken(appKey);
     if (!app.ok) return {status: app.status, body: app.body, truncated: false};
-    const headers: Record<string, string> = {...payload.headers, authorization: `Bearer ${app.token}`, 'x-user-token': user.token, accept: 'application/json'};
+    const headers: Record<string, string> = {...(method === tool.method ? payload.headers : {}), ...spaceHeaders, authorization: `Bearer ${app.token}`, 'x-user-token': user.token, accept: 'application/json'};
     try {
       const response = await deps.fetch(url, {
-        method: tool.method,
+        method,
         headers,
-        body: payload.body,
+        body,
         signal: AbortSignal.timeout(deps.timeoutMs ?? (tool.files ? UPLOAD_TIMEOUT_MS : DEFAULT_TIMEOUT_MS)),
       });
       return {status: response.status, body: await response.text(), truncated: false};
@@ -170,17 +187,29 @@ export async function callApi(tool: ApiTool, args: Record<string, unknown>, cred
 
   // A 401 does not say which token failed (the API's texts carry no code), so
   // the user JWT goes first and the app JWT second; at most three exchanges.
-  let result = await send();
-  if (result.status === 401) {
+  const exchange = async (method?: string, body?: string | FormData | null): Promise<CallResult> => {
+    let answer = await send(method, body);
+    if (answer.status !== 401) return answer;
     deps.broker.evictUser(appKey, userKey);
-    result = await send();
-    if (result.status === 401 && deps.broker.evictApp(appKey)) {
+    answer = await send(method, body);
+    if (answer.status === 401 && deps.broker.evictApp(appKey)) {
       deps.broker.evictUser(appKey, userKey);
-      result = await send();
+      answer = await send(method, body);
     }
-  }
+    return answer;
+  };
 
-  let text = result.body;
+  // A public change whose old value the API does not keep: read it first, and
+  // write nothing if it cannot be read.
+  let previous: CallResult | undefined;
+  if (tool.readFirst) {
+    // `null`: a GET carries no body.
+    previous = await exchange('GET', null);
+    if (previous.status >= 300) return previous;
+  }
+  const result = await exchange();
+
+  let text = previous ? JSON.stringify({previous: parsed(previous.body), result: parsed(result.body)}) : result.body;
   if (tool.redact.length) {
     try {
       text = JSON.stringify(redact(JSON.parse(text), tool.redact));
