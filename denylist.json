@@ -103,6 +103,9 @@
     "createContentPlan",
     "archiveContentPlan",
     "publishStoreBlogArticle",
+    "getWebsitesReputation",
+    "recordWebsiteReputationScan",
+    "recordWebsiteReputationForm",
     "placeStudioAssetInBlog"
   ],
   "reviewedResponseKeys": {
