@@ -312,3 +312,26 @@ describe('oneplatform-mcp#75 (revises social-page-profile D-11): only descriptio
     expect(API_TOOLS.find((t) => t.name === 'getSocialAccountPageProfile')).toMatchObject({readOnly: true, toolset: 'social'});
   });
 });
+
+describe('site reputation: the records are kept by the platform, not by an agent', () => {
+  const operations = {
+    getWebsitesReputation: '/api/v1/users/websites/reputation',
+    recordWebsiteReputationScan: '/api/v1/users/websites/reputation/scans',
+    recordWebsiteReputationForm: '/api/v1/users/websites/reputation/forms',
+  };
+
+  it('none of the three operations is a tool', () => {
+    const names = API_TOOLS.map((t) => t.name);
+    for (const operation of Object.keys(operations)) {
+      expect(denylist.operationIds).toContain(operation);
+      expect(names).not.toContain(operation);
+    }
+  });
+
+  it.runIf(haveSpec)('they exist in the live spec under the denied names', () => {
+    const ops = indexOperations(loadSpec(specFile));
+    for (const [operation, path] of Object.entries(operations)) {
+      expect(ops.get(operation)?.path).toBe(path);
+    }
+  });
+});
