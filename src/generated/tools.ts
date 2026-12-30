@@ -22,6 +22,10 @@ export interface ApiTool {
   restrict?: Record<string, string[]>;
   /** The tool takes a request_id argument; the server derives the Idempotency-Key from it and the user key. */
   idempotencyKey?: boolean;
+  /** The tool takes space_owner_id, sent as the X-Social-Space header. */
+  spaceHeader?: boolean;
+  /** The same path is read before writing; a failed read writes nothing and the answer carries the old value. */
+  readFirst?: boolean;
   description: string;
   inputSchema: {type: 'object'; properties: Record<string, unknown>; required: string[]; additionalProperties: false};
 }
@@ -3141,6 +3145,171 @@ export const API_TOOLS: ApiTool[] = [
     }
   },
   {
+    "name": "listMailAddresses",
+    "method": "GET",
+    "path": "/api/v1/domains/{domain_id}/mail/addresses",
+    "readOnly": true,
+    "toolset": "email",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "domain_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {
+      "domain_id": "^[0-9a-f]{24}$"
+    },
+    "description": "List the mail addresses of a domain\n\nEvery address created on one domain, with its two independent verification states.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "domain_id": {
+          "type": "string",
+          "maxLength": 24,
+          "minLength": 24,
+          "pattern": "^[0-9a-f]{24}$",
+          "description": "Domain identifier"
+        }
+      },
+      "required": [
+        "domain_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "createMailThread",
+    "method": "POST",
+    "path": "/api/v1/mail/threads",
+    "readOnly": false,
+    "toolset": "email",
+    "omit": [
+      "bcc",
+      "body_html",
+      "attachment_keys"
+    ],
+    "redact": [],
+    "pathParams": [],
+    "queryParams": [],
+    "bodyParams": [
+      "body_text",
+      "address_id",
+      "to",
+      "cc",
+      "subject"
+    ],
+    "pathPatterns": {},
+    "require": [
+      "address_id"
+    ],
+    "idempotencyKey": true,
+    "description": "Start a new conversation\n\nWrite first: create a conversation and send its first message.\n\nSENDS a real e-mail to other people from the business's own address, and it cannot be unsent. Before calling, show the person the sending address (listMailAddresses), every recipient, the subject and the whole body, and send only what they approved.\n\nRetries: after a timeout or an error, send the call again with the SAME request_id and the same content; it returns what was already created instead of creating (charging or sending) a second one. Use a new request_id only for something new the person asked for.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "body_text": {
+          "type": "string",
+          "maxLength": 200000,
+          "minLength": 1,
+          "description": "Plain-text body. Required — a message with no text part is unreadable in some clients."
+        },
+        "address_id": {
+          "type": "string",
+          "maxLength": 24,
+          "minLength": 24,
+          "pattern": "^[0-9a-f]{24}$",
+          "description": "Internal document identifier, rendered as its 24-character lowercase hex string."
+        },
+        "to": {
+          "items": {
+            "type": "string",
+            "format": "email"
+          },
+          "type": "array",
+          "maxItems": 25,
+          "minItems": 1,
+          "description": "Recipients"
+        },
+        "cc": {
+          "items": {
+            "type": "string",
+            "format": "email"
+          },
+          "type": "array",
+          "maxItems": 25,
+          "description": "Recipients in copy"
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 500,
+          "minLength": 1,
+          "description": "Subject line. Line breaks are refused: it goes on the wire as a header."
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128,
+          "description": "An id you make up for one thing the person confirmed (a UUID is fine). Send the SAME one on every retry of it."
+        }
+      },
+      "required": [
+        "body_text",
+        "address_id",
+        "to",
+        "subject",
+        "request_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "replyToMailThread",
+    "method": "POST",
+    "path": "/api/v1/mail/threads/{thread_id}/reply",
+    "readOnly": false,
+    "toolset": "email",
+    "omit": [
+      "body_html",
+      "attachment_keys"
+    ],
+    "redact": [],
+    "pathParams": [
+      "thread_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [
+      "body_text"
+    ],
+    "pathPatterns": {
+      "thread_id": "^[0-9a-f]{24}$"
+    },
+    "description": "Reply to a conversation\n\nAnswer from the merchant's own address.\n\nSENDS a real e-mail to the people of the conversation, and it cannot be unsent. Before calling, show the person the recipients, the subject and the whole body, and send only what they approved. A reply has no retry key: after a timeout or an error, read it with getMailThread before sending again.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "thread_id": {
+          "type": "string",
+          "maxLength": 24,
+          "minLength": 24,
+          "pattern": "^[0-9a-f]{24}$",
+          "description": "Conversation identifier"
+        },
+        "body_text": {
+          "type": "string",
+          "maxLength": 200000,
+          "minLength": 1,
+          "description": "Plain-text body. Required — a message with no text part is unreadable in some clients."
+        }
+      },
+      "required": [
+        "thread_id",
+        "body_text"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "listDomains",
     "method": "GET",
     "path": "/api/v1/domains",
@@ -3306,7 +3475,7 @@ export const API_TOOLS: ApiTool[] = [
       "expected_total"
     ],
     "idempotencyKey": true,
-    "description": "Register a new domain\n\nRegister a domain using your One Platform balance.\n\nBUYS the domain: charges the balance right away and is not refundable. Confirm the exact domain, the years, today's price and the renewal price with the person first. Send as expected_total the `register_totals` value checkDomainAvailability gives for those years: if the price went up, the API answers 409 and charges nothing. It needs the registrant contact already saved in the dashboard.\n\nRetries: after a timeout or an error, send the call again with the SAME request_id and the same content; it returns the existing order instead of ordering (and charging) a second one. Use a new request_id only for a new order the person asked for. The same request_id with different content answers 409.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "description": "Register a new domain\n\nRegister a domain using your One Platform balance.\n\nBUYS the domain: charges the balance right away and is not refundable. Confirm the exact domain, the years, today's price and the renewal price with the person first. Send as expected_total the `register_totals` value checkDomainAvailability gives for those years: if the price went up, the API answers 409 and charges nothing. It needs the registrant contact already saved in the dashboard.\n\nRetries: after a timeout or an error, send the call again with the SAME request_id and the same content; it returns what was already created instead of creating (charging or sending) a second one. Use a new request_id only for something new the person asked for.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3381,7 +3550,7 @@ export const API_TOOLS: ApiTool[] = [
           "type": "string",
           "minLength": 8,
           "maxLength": 128,
-          "description": "An id you make up for one order the person confirmed (a UUID is fine). Send the SAME one on every retry of that order."
+          "description": "An id you make up for one thing the person confirmed (a UUID is fine). Send the SAME one on every retry of it."
         }
       },
       "required": [
@@ -7140,10 +7309,17 @@ export const API_TOOLS: ApiTool[] = [
     "queryParams": [],
     "bodyParams": [],
     "pathPatterns": {},
+    "spaceHeader": true,
     "description": "Social media configuration for the caller's workspace\n\nWhether the vertical is on for the caller's workspace, which networks are available to it, whether posts need approval, the workspace time zone, the caller's role (`is_admin`, `is_approver`) and the current price of one published post in the currency of the caller's balance. `price.amount` is `null` when no price is configured. The price charged is the one in force when the network confirms the post (`note: price_at_publish`). `price.by_network.x` is the per-post price of the microblogging network, which depends on whether the text carries a link (`amount` / `amount_with_link`); it is the pric\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
     "inputSchema": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "space_owner_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$",
+          "description": "Work in somebody else's social portfolio: the owner_user_id listSocialSpaces gives for an active membership. Leave it out for your own."
+        }
+      },
       "required": [],
       "additionalProperties": false
     }
@@ -7180,10 +7356,17 @@ export const API_TOOLS: ApiTool[] = [
     "queryParams": [],
     "bodyParams": [],
     "pathPatterns": {},
+    "spaceHeader": true,
     "description": "Connected accounts of the workspace\n\nAccounts of the caller's workspace with their status (`active`, `expiring`, `needs_reconnect`). Never returns a token: `token_configured` and `expires_at` only. `missing_permissions` lists the functions (`inbox`, `comment_actions`, `metrics`, `messages`) the account cannot use: `not_granted` = the authorisation did not include them (authorise again), `denied` = the network refused them at run time. It never changes `status`; an empty list means nothing to warn about. `profile_url` is the account's public profile, derived from what the network returned, for the site's social icons: `null` when \n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
     "inputSchema": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "space_owner_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$",
+          "description": "Work in somebody else's social portfolio: the owner_user_id listSocialSpaces gives for an active membership. Leave it out for your own."
+        }
+      },
       "required": [],
       "additionalProperties": false
     }
@@ -7202,6 +7385,7 @@ export const API_TOOLS: ApiTool[] = [
     "queryParams": [],
     "bodyParams": [],
     "pathPatterns": {},
+    "spaceHeader": true,
     "description": "What a short-video account may publish right now\n\nAsked to the network on every call (the composer calls it each time it opens): the account's name, the privacy options the network allows, whether comments/duet/stitch are blocked, the longest video allowed, `public_allowed` (false while the publishing client is not yet allowed to post publicly — then only private) and `recently_blocked` (the network recently refused a post from this account). Only for accounts of that network (422 `social_network_mismatch`).\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
     "inputSchema": {
       "type": "object",
@@ -7211,6 +7395,11 @@ export const API_TOOLS: ApiTool[] = [
           "minLength": 1,
           "maxLength": 40,
           "description": "Account id"
+        },
+        "space_owner_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$",
+          "description": "Work in somebody else's social portfolio: the owner_user_id listSocialSpaces gives for an active membership. Leave it out for your own."
         }
       },
       "required": [
@@ -7233,6 +7422,7 @@ export const API_TOOLS: ApiTool[] = [
     "queryParams": [],
     "bodyParams": [],
     "pathPatterns": {},
+    "spaceHeader": true,
     "description": "Public profile of a connected page\n\nDescription, website, profile picture and cover photo of a page, read from the network at this moment. Only Facebook pages (`page_profile_editable` in `GET /social/accounts`); other networks answer 409 `social_page_profile_unavailable`. Image addresses are temporary: do not store them. Workspace administrators only. Rate limit: 240/minute.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
     "inputSchema": {
       "type": "object",
@@ -7241,6 +7431,11 @@ export const API_TOOLS: ApiTool[] = [
           "type": "string",
           "maxLength": 24,
           "description": "Account id, as listed by `GET /social/accounts`."
+        },
+        "space_owner_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$",
+          "description": "Work in somebody else's social portfolio: the owner_user_id listSocialSpaces gives for an active membership. Leave it out for your own."
         }
       },
       "required": [
@@ -7268,6 +7463,7 @@ export const API_TOOLS: ApiTool[] = [
     ],
     "bodyParams": [],
     "pathPatterns": {},
+    "spaceHeader": true,
     "description": "Paginated posts of the caller's workspace\n\nOne page of the workspace's posts with optional `status`, `network`, `account_id` and `source_task_id` filters (`source_task_id`: the posts made from that content task, inside the caller's portfolio), the earliest `publish_at` first, each with the same view as the post detail (destinations, history, actions). Not bounded by a date range: a post waiting for approval stays listed until someone acts. Includes drafts without a date. All filters apply before counting and pagination; `page_size` at most 50. Explicit `status=pending_approval` is the approvals queue and requires an approver or workspa\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
     "inputSchema": {
       "type": "object",
@@ -7333,6 +7529,11 @@ export const API_TOOLS: ApiTool[] = [
           "minimum": 1,
           "description": "Items per page (at most 50)",
           "default": 50
+        },
+        "space_owner_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$",
+          "description": "Work in somebody else's social portfolio: the owner_user_id listSocialSpaces gives for an active membership. Leave it out for your own."
         }
       },
       "required": [],
@@ -7353,6 +7554,7 @@ export const API_TOOLS: ApiTool[] = [
     "queryParams": [],
     "bodyParams": [],
     "pathPatterns": {},
+    "spaceHeader": true,
     "description": "Post detail with its destinations, history and available actions\n\nThe post, each destination's status (with the network link once published and the failure code if it failed), the bounded history (who created, approved, rejected, rescheduled — with the note) and, per destination, `actions` the caller may take. Pending posts are only visible to their author, an approver or a workspace admin; other members receive 404. `media` contains attachment metadata and private preview URLs valid for 5 minutes (null when storage is unavailable). Reload to renew them; missing attachments remain in `media_ids` but are omitted from `media`. Readable with the vertical switch\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
     "inputSchema": {
       "type": "object",
@@ -7362,6 +7564,11 @@ export const API_TOOLS: ApiTool[] = [
           "minLength": 1,
           "maxLength": 40,
           "description": "Post id"
+        },
+        "space_owner_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$",
+          "description": "Work in somebody else's social portfolio: the owner_user_id listSocialSpaces gives for an active membership. Leave it out for your own."
         }
       },
       "required": [
@@ -7388,6 +7595,7 @@ export const API_TOOLS: ApiTool[] = [
     ],
     "bodyParams": [],
     "pathPatterns": {},
+    "spaceHeader": true,
     "description": "Posts of the caller's workspace in a date range\n\nPosts whose `publish_at` falls in `[from, to)` (at most 62 days, else 422 `social_range_too_large`), ordered by date, at most 500 (`truncated` says when there were more). Each item has an excerpt of the text and its destinations (network, account, status, link, failure code, hold). Optional filters by account, network and post status. Non-approvers only see their own pending posts; this restriction also applies to `total`.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
     "inputSchema": {
       "type": "object",
@@ -7437,6 +7645,11 @@ export const API_TOOLS: ApiTool[] = [
             }
           ],
           "description": "Only posts in this status"
+        },
+        "space_owner_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$",
+          "description": "Work in somebody else's social portfolio: the owner_user_id listSocialSpaces gives for an active membership. Leave it out for your own."
         }
       },
       "required": [
@@ -7464,6 +7677,7 @@ export const API_TOOLS: ApiTool[] = [
     ],
     "bodyParams": [],
     "pathPatterns": {},
+    "spaceHeader": true,
     "description": "List the comments of the workspace's connected accounts\n\nThe comment inbox: comments on the posts of the accounts connected to the caller's workspace, newest first by the date the network gave them (a comment recovered late does not show up as new). Only accounts that are still connected are included. Direct messages are not part of this inbox.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
     "inputSchema": {
       "type": "object",
@@ -7528,6 +7742,11 @@ export const API_TOOLS: ApiTool[] = [
           "minimum": 1,
           "description": "Items per page.",
           "default": 20
+        },
+        "space_owner_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$",
+          "description": "Work in somebody else's social portfolio: the owner_user_id listSocialSpaces gives for an active membership. Leave it out for your own."
         }
       },
       "required": [],
@@ -7549,6 +7768,7 @@ export const API_TOOLS: ApiTool[] = [
     ],
     "bodyParams": [],
     "pathPatterns": {},
+    "spaceHeader": true,
     "description": "Analytics of one social account\n\nTotals, the comparison with the previous period of the same length, the daily series and, for every metric, whether the network offers it. `metrics_partial` is `true` when the account's statistics permission is missing: followers and per-post figures still sync, and statistics-only metrics without values are `not_available`; `metrics_unauthorized` lists those keys, so a client can tell «not authorised» from «not offered by this network».\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
     "inputSchema": {
       "type": "object",
@@ -7567,6 +7787,11 @@ export const API_TOOLS: ApiTool[] = [
             "3m"
           ],
           "default": "28d"
+        },
+        "space_owner_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$",
+          "description": "Work in somebody else's social portfolio: the owner_user_id listSocialSpaces gives for an active membership. Leave it out for your own."
         }
       },
       "required": [
@@ -7587,10 +7812,17 @@ export const API_TOOLS: ApiTool[] = [
     "queryParams": [],
     "bodyParams": [],
     "pathPatterns": {},
+    "spaceHeader": true,
     "description": "Approval settings of the caller's workspace (admin)\n\nThe workspace's approval policy: whether posts need approval and the list of members who may approve (workspace administrators always can). Only a workspace administrator reads it.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
     "inputSchema": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "space_owner_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$",
+          "description": "Work in somebody else's social portfolio: the owner_user_id listSocialSpaces gives for an active membership. Leave it out for your own."
+        }
+      },
       "required": [],
       "additionalProperties": false
     }
@@ -7607,10 +7839,17 @@ export const API_TOOLS: ApiTool[] = [
     "queryParams": [],
     "bodyParams": [],
     "pathPatterns": {},
+    "spaceHeader": true,
     "description": "Members of the active portfolio\n\nMembers (pending invitations included) of the portfolio in `X-Social-Space` (the caller's own when absent). Readable by its owner and its administrators.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
     "inputSchema": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "space_owner_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$",
+          "description": "Work in somebody else's social portfolio: the owner_user_id listSocialSpaces gives for an active membership. Leave it out for your own."
+        }
+      },
       "required": [],
       "additionalProperties": false
     }
@@ -7633,7 +7872,9 @@ export const API_TOOLS: ApiTool[] = [
       "source_task_id"
     ],
     "pathPatterns": {},
-    "description": "Create a draft post, optionally without destination accounts\n\nCreates a `draft` with one destination per account (0-10 accounts, up to 10 media). Text or media is required even without destinations; choosing accounts is required before submitting for publication. Every destination is validated against the server's per-network rules (text length, media required, exactly one video, title and privacy for the video network); an error names the destination in `data`. `network_options.instagram` / `network_options.facebook` choose the format on those networks: `post` (the default when absent), `reel` (exactly one video; 3-900 s on the photo-and-video network, \n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "idempotencyKey": true,
+    "spaceHeader": true,
+    "description": "Create a draft post, optionally without destination accounts\n\nCreates a `draft` with one destination per account (0-10 accounts, up to 10 media). Text or media is required even without destinations; choosing accounts is required before submitting for publication. Every destination is validated against the server's per-network rules (text length, media required, exactly one video, title and privacy for the video network); an error names the destination in `data`. `network_options.instagram` / `network_options.facebook` choose the format on those networks: `post` (the default when absent), `reel` (exactly one video; 3-900 s on the photo-and-video network, \n\nRetries: after a timeout or an error, send the call again with the SAME request_id and the same content; it returns what was already created instead of creating (charging or sending) a second one. Use a new request_id only for something new the person asked for.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -7824,10 +8065,210 @@ export const API_TOOLS: ApiTool[] = [
             }
           ],
           "description": "Optional. The content task (of an agent) this post is made from, in the caller's workspace and — with per-user portfolios — of the active portfolio. Set only here: an edit never changes it. Otherwise 404 `social_source_task_not_found`"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128,
+          "description": "An id you make up for one thing the person confirmed (a UUID is fine). Send the SAME one on every retry of it."
+        },
+        "space_owner_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$",
+          "description": "Work in somebody else's social portfolio: the owner_user_id listSocialSpaces gives for an active membership. Leave it out for your own."
         }
       },
       "required": [
-        "account_ids"
+        "account_ids",
+        "request_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "uploadSocialMedia",
+    "method": "POST",
+    "path": "/api/v1/social/media",
+    "readOnly": false,
+    "toolset": "social",
+    "omit": [],
+    "redact": [],
+    "pathParams": [],
+    "queryParams": [],
+    "bodyParams": [
+      "file"
+    ],
+    "pathPatterns": {},
+    "files": {
+      "file": {
+        "maxItems": 1,
+        "maxTotalBytes": 10485760
+      }
+    },
+    "spaceHeader": true,
+    "description": "Upload an image or a video for a post\n\n`multipart/form-data` with one `file` part. The type is decided from the file's BYTES, never from its name or declared type: JPEG, PNG, WEBP and GIF images; MP4 and QuickTime video. Anything else answers 422 `social_media_type`. When the workspace can publish on Instagram, which only takes JPEG, a WEBP or PNG image is stored as JPEG (longest side 2048 px, transparency over white) and a multi-picture JPEG (what many phones save) as its first picture alone, untouched: the answer's `content_type` and `bytes` are the stored file's. Size caps by family (413 `social_media_too_large`), and a storage \n\nUploads ONE image (JPEG, PNG or WebP) and answers its id: put it in media_ids of createSocialPost or updateSocialPost. Videos (reels, video stories) are uploaded in the dashboard.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": {
+            "type": "string",
+            "contentEncoding": "base64"
+          },
+          "description": "The image or video. Each one is the file content as base64 text (JPEG, PNG or WebP), never a URL or a path; 10 MB in total."
+        },
+        "space_owner_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$",
+          "description": "Work in somebody else's social portfolio: the owner_user_id listSocialSpaces gives for an active membership. Leave it out for your own."
+        }
+      },
+      "required": [
+        "file"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "inviteSocialSpaceMember",
+    "method": "POST",
+    "path": "/api/v1/social/space/members",
+    "readOnly": false,
+    "toolset": "social",
+    "omit": [],
+    "redact": [],
+    "pathParams": [],
+    "queryParams": [],
+    "bodyParams": [
+      "email",
+      "role"
+    ],
+    "pathPatterns": {},
+    "restrict": {
+      "role": [
+        "editor"
+      ]
+    },
+    "description": "Invites another person to the caller's own social portfolio as EDITOR (writes drafts; cannot connect accounts, approve or spend the balance). Confirm the e-mail address with the person first. Inviting an admin is done by the owner in the dashboard.\n\nInvite a user of this panel to the caller's portfolio\n\nOnly the owner invites. The answer is the same whether or not the e-mail belongs to a user of this panel; a user that exists receives an in-app invitation and sees nothing until they accept. An `admin` member can connect accounts, approve posts and spend the owner's balance. At most 20 members per portfolio, pending invitations included.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 254,
+          "minLength": 3,
+          "description": "E-mail of a user of this panel"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "editor"
+          ],
+          "description": "`admin` connects accounts and approves; `editor` composes posts"
+        }
+      },
+      "required": [
+        "email",
+        "role"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "acceptSocialSpaceInvitation",
+    "method": "POST",
+    "path": "/api/v1/social/spaces/{owner_user_id}/accept",
+    "readOnly": false,
+    "toolset": "social",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "owner_user_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "Accept an invitation to a portfolio\n\nTurns a pending invitation into an active membership. An account that has not confirmed its email yet cannot accept (`409 user_pending_verification`); it can once it signs in.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "owner_user_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Owner of the portfolio (a user id)"
+        }
+      },
+      "required": [
+        "owner_user_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "updateSocialAccountPageProfile",
+    "method": "PATCH",
+    "path": "/api/v1/social/accounts/{account_id}/page-profile",
+    "readOnly": false,
+    "toolset": "social",
+    "omit": [
+      "picture_media_id",
+      "cover_media_id"
+    ],
+    "redact": [],
+    "pathParams": [
+      "account_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [
+      "about",
+      "website"
+    ],
+    "pathPatterns": {},
+    "readFirst": true,
+    "spaceHeader": true,
+    "description": "Change the public profile of a connected page\n\nChanges the description, website, profile picture or cover photo of a Facebook page. The change is public at once. Everything is validated before the first change; then each field is written on its own, so the answer is 200 with one entry per field in `results`: `status` is `updated`, or `failed` with a `code` (`social_permission_missing`, `social_account_inactive`, `social_rate_limited`, `social_provider_rejected`, `social_provider_error`, or `social_page_profile_unconfirmed` when the network did not confirm it). Check `results`: 200 does not mean every field changed. `profile` is the profile\n\nChanges the description (about) or website of a connected page. The change is PUBLIC AT ONCE: show the person the current value (getSocialAccountPageProfile) next to the new one and wait for their yes. The answer carries `previous`, the profile as it was; write it back to revert. Picture and cover are changed in the dashboard.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "account_id": {
+          "type": "string",
+          "maxLength": 24,
+          "description": "Account id, as listed by `GET /social/accounts`."
+        },
+        "about": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Short description shown on the page (1-100 characters). Line breaks become spaces; control and invisible characters are refused."
+        },
+        "website": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Website of the page: a public `https` address with a domain, not an IP (up to 255 characters)."
+        },
+        "space_owner_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$",
+          "description": "Work in somebody else's social portfolio: the owner_user_id listSocialSpaces gives for an active membership. Leave it out for your own."
+        }
+      },
+      "required": [
+        "account_id"
       ],
       "additionalProperties": false
     }
@@ -7851,6 +8292,7 @@ export const API_TOOLS: ApiTool[] = [
       "network_options"
     ],
     "pathPatterns": {},
+    "spaceHeader": true,
     "description": "Edit a post (author or approver)\n\nOnly the fields sent are changed. A `draft`, `rejected` or `pending_approval` post is edited in place. Editing a `scheduled` post takes it back out of the schedule — to `pending_approval` when the workspace requires approval, to `draft` otherwise — atomically with its destinations, so nothing approved can go out with different content. Not possible once a destination is publishing (409). `network_options`, when sent, is merged PER KEY: `youtube` and `tiktok` keep their meaning (a key left out is cleared); `instagram` and `facebook` left out KEEP the stored format, and `null` clears it (e.g. `{\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
     "inputSchema": {
       "type": "object",
@@ -8056,6 +8498,11 @@ export const API_TOOLS: ApiTool[] = [
             }
           ],
           "description": "New per-network options"
+        },
+        "space_owner_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$",
+          "description": "Work in somebody else's social portfolio: the owner_user_id listSocialSpaces gives for an active membership. Leave it out for your own."
         }
       },
       "required": [
@@ -8080,6 +8527,7 @@ export const API_TOOLS: ApiTool[] = [
       "publish_at"
     ],
     "pathPatterns": {},
+    "spaceHeader": true,
     "description": "Schedule a post, or send it to approval\n\nWith `publish_at` (UTC; future, within a year). When the workspace requires approval and the caller is not an approver, the post goes to `pending_approval` and the approvers are notified. Otherwise every destination becomes `scheduled` and the caller becomes the payer (their primary balance). Each destination is re-validated now, including the short-video network's options against what the network allows at this moment. `warnings` may list destinations whose network daily ceiling is reached (they wait until it frees up) and, only when the caller is the payer, `social_balance_short` (`posts_sho\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
     "inputSchema": {
       "type": "object",
@@ -8094,6 +8542,11 @@ export const API_TOOLS: ApiTool[] = [
           "type": "string",
           "format": "date-time",
           "description": "When to publish (ISO 8601; UTC when no offset)"
+        },
+        "space_owner_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$",
+          "description": "Work in somebody else's social portfolio: the owner_user_id listSocialSpaces gives for an active membership. Leave it out for your own."
         }
       },
       "required": [
@@ -8119,6 +8572,7 @@ export const API_TOOLS: ApiTool[] = [
       "publish_at"
     ],
     "pathPatterns": {},
+    "spaceHeader": true,
     "description": "Change the date of a post (author or approver)\n\nAll or nothing: if any destination is already being published (or held for staff review), nothing changes and it answers 409. Moves no money. When a non-approver reschedules an approved post in a workspace that requires approval, the post goes back to `pending_approval` in the same step.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
     "inputSchema": {
       "type": "object",
@@ -8133,6 +8587,11 @@ export const API_TOOLS: ApiTool[] = [
           "type": "string",
           "format": "date-time",
           "description": "When to publish (ISO 8601; UTC when no offset)"
+        },
+        "space_owner_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$",
+          "description": "Work in somebody else's social portfolio: the owner_user_id listSocialSpaces gives for an active membership. Leave it out for your own."
         }
       },
       "required": [
@@ -8156,6 +8615,7 @@ export const API_TOOLS: ApiTool[] = [
     "queryParams": [],
     "bodyParams": [],
     "pathPatterns": {},
+    "spaceHeader": true,
     "description": "Cancel a post (author or approver)\n\nEvery destination still `scheduled` is cancelled: nothing is published or charged for it. A destination already being published cannot be stopped and is listed in `publishing`. Works with the vertical switched off.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
     "inputSchema": {
       "type": "object",
@@ -8165,6 +8625,11 @@ export const API_TOOLS: ApiTool[] = [
           "minLength": 1,
           "maxLength": 40,
           "description": "Post id"
+        },
+        "space_owner_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$",
+          "description": "Work in somebody else's social portfolio: the owner_user_id listSocialSpaces gives for an active membership. Leave it out for your own."
         }
       },
       "required": [
@@ -8981,7 +9446,7 @@ export const API_TOOLS: ApiTool[] = [
       "expected_amount"
     ],
     "idempotencyKey": true,
-    "description": "Order a piece from a template\n\nMultipart: `template_id`, `prompt`, `options` (JSON), `expected_amount` (the price you were shown), optional `recreation_of`, optional `presenter_id` (one of YOUR approved presenters, when the template takes one) and 0-5 `photos`, as many as the template asks for (JPEG/PNG/WebP, ≤10 MB each, checked by their bytes; a template without photos takes the text only). Nothing is charged now: the price is sealed and charged when the piece is delivered. Send an `Idempotency-Key` header (16-64 printable characters) to retry safely: the same key and content return the same order.\n\nOrders a studio piece. Confirm the price with the person first: send as expected_amount the price listStudioTemplates shows for that template (in the balance currency, fee included). Nothing is charged when ordering: that sealed price is charged from the balance when the piece is delivered. Photos travel as base64 text (JPEG, PNG or WebP, up to 5, 10 MB in total), never as a URL; when the template's photos_max is 0, leave photos out and send only the prompt. listStudioOrders shows what was already ordered.\n\nRetries: after a timeout or an error, send the call again with the SAME request_id and the same content; it returns the existing order instead of ordering (and charging) a second one. Use a new request_id only for a new order the person asked for. The same request_id with different content answers 409.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "description": "Order a piece from a template\n\nMultipart: `template_id`, `prompt`, `options` (JSON), `expected_amount` (the price you were shown), optional `recreation_of`, optional `presenter_id` (one of YOUR approved presenters, when the template takes one) and 0-5 `photos`, as many as the template asks for (JPEG/PNG/WebP, ≤10 MB each, checked by their bytes; a template without photos takes the text only). Nothing is charged now: the price is sealed and charged when the piece is delivered. Send an `Idempotency-Key` header (16-64 printable characters) to retry safely: the same key and content return the same order.\n\nOrders a studio piece. Confirm the price with the person first: send as expected_amount the price listStudioTemplates shows for that template (in the balance currency, fee included). Nothing is charged when ordering: that sealed price is charged from the balance when the piece is delivered. Photos travel as base64 text (JPEG, PNG or WebP, up to 5, 10 MB in total), never as a URL; when the template's photos_max is 0, leave photos out and send only the prompt. listStudioOrders shows what was already ordered.\n\nRetries: after a timeout or an error, send the call again with the SAME request_id and the same content; it returns what was already created instead of creating (charging or sending) a second one. Use a new request_id only for something new the person asked for.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -9051,7 +9516,7 @@ export const API_TOOLS: ApiTool[] = [
           "type": "string",
           "minLength": 8,
           "maxLength": 128,
-          "description": "An id you make up for one order the person confirmed (a UUID is fine). Send the SAME one on every retry of that order."
+          "description": "An id you make up for one thing the person confirmed (a UUID is fine). Send the SAME one on every retry of it."
         }
       },
       "required": [
@@ -9941,7 +10406,8 @@ export const API_TOOLS: ApiTool[] = [
       "combinable_with_sales"
     ],
     "pathPatterns": {},
-    "description": "Create a coupon\n\nPercentage or fixed amount, with an optional window and use limits. Omit `code` to have one generated.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "idempotencyKey": true,
+    "description": "Create a coupon\n\nPercentage or fixed amount, with an optional window and use limits. Omit `code` to have one generated.\n\nRetries: after a timeout or an error, send the call again with the SAME request_id and the same content; it returns what was already created instead of creating (charging or sending) a second one. Use a new request_id only for something new the person asked for.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -10131,11 +10597,18 @@ export const API_TOOLS: ApiTool[] = [
             }
           ],
           "description": "Omitted: true for fixed_amount, false for percentage (the storefront's rule)"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128,
+          "description": "An id you make up for one thing the person confirmed (a UUID is fine). Send the SAME one on every retry of it."
         }
       },
       "required": [
         "type",
-        "value_minor"
+        "value_minor",
+        "request_id"
       ],
       "additionalProperties": false
     }

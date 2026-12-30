@@ -183,22 +183,24 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
     expect(API_TOOLS.filter((t) => !t.readOnly).map((t) => t.name).sort()).toEqual([
       // registerEmbedDomain y removeEmbedDomain (dominios-para-cobro-embebido) abren una solicitud al equipo; no cobran ni mueven dinero.
       // installCatalogTemplate y setAgentBudget (mcp-sitios-de-contenido) autorizan un tope de gasto, no cobran: su descripción lo dice.
-      'archiveSubscriptionPlan', 'assignTask', 'bookAppointment', 'cancelAppointment', 'cancelMerchantSubscription', 'cancelPaymentLink',
+      'acceptSocialSpaceInvitation', 'archiveSubscriptionPlan', 'assignTask', 'bookAppointment', 'cancelAppointment', 'cancelMerchantSubscription', 'cancelPaymentLink',
       'cancelSocialPost', 'cancelTerminalRequest', 'checkWebsiteBlogProvisioning', 'completeAppointment', 'createBookingLink', 'createContentTarget',
-      'createCoupon', 'createCustomer', 'createMyIntakeLink', 'createPaymentLink', 'createProspectingProspect', 'createSelfServiceBlog',
+      // createMailThread y replyToMailThread (oneplatform-mcp#73) envían correo real: su descripción exige confirmarlo.
+      // inviteSocialSpaceMember (#72) sólo invita editores; updateSocialAccountPageProfile (#75) sólo descripción y sitio web.
+      'createCoupon', 'createCustomer', 'createMailThread', 'createMyIntakeLink', 'createPaymentLink', 'createProspectingProspect', 'createSelfServiceBlog',
       // createStudioOrder (oneplatform-mcp#27, decisión del dueño): el pedido no cobra al crearse; se cobra al entregar.
       'createSocialPost', 'createStudioOrder', 'createSubscriptionInvitation', 'createSubscriptionPlan', 'createSubtask', 'createTask', 'createTerminalRequest',
-      'delegateWebsiteDomain', 'importProspectingProspects', 'importWebsiteDirectoryListings', 'installCatalogTemplate', 'publishSubscriptionPlan',
+      'delegateWebsiteDomain', 'importProspectingProspects', 'importWebsiteDirectoryListings', 'installCatalogTemplate', 'inviteSocialSpaceMember', 'publishSubscriptionPlan',
       'reassignAppointment',
       // registerDomain (decisión del dueño, 2026-12-27) cobra en el acto: exige expected_total y request_id.
-      'registerDomain', 'registerEmbedDomain', 'removeEmbedDomain', 'rescheduleAppointment', 'rescheduleSocialPost',
+      'registerDomain', 'registerEmbedDomain', 'removeEmbedDomain', 'replyToMailThread', 'rescheduleAppointment', 'rescheduleSocialPost',
       // reviewContentKeyword (oneplatform-mcp#58) sólo descarta: `restrict` deja status=rejected; aprobar, que termina en un artículo cobrado, queda fuera.
       'reviewContentKeyword', 'searchKnowledge',
       'setAgentBudget', 'setAgentWebsites',
       // startTenantProvisioning sólo crea sitios de contenido propios, sobre un dominio ya comprado.
       'startTenantProvisioning', 'stopAgentRun', 'submitSocialPost', 'updateAgent', 'updateBranch', 'updateCoupon', 'updateCustomer',
-      'updateSocialPost', 'updateSubscriptionPlan', 'updateSubtaskStatus', 'updateTask', 'updateTelemetryIssue', 'updateTerminalRequest',
-      'updateWebsiteDirectoryStructure',
+      'updateSocialAccountPageProfile', 'updateSocialPost', 'updateSubscriptionPlan', 'updateSubtaskStatus', 'updateTask', 'updateTelemetryIssue', 'updateTerminalRequest',
+      'updateWebsiteDirectoryStructure', 'uploadSocialMedia',
     ]);
   });
   it('cupones: las rutas de máquina, el canje de saldo y el protocolo de canje están en la denylist', () => {

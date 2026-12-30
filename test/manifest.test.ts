@@ -304,11 +304,12 @@ describe('blog-con-video-del-estudio: a video is placed in a store article only 
   });
 });
 
-describe('social-page-profile: the public profile of a page is read here and changed only in the panel', () => {
-  it('reading it is a tool, changing it is denied', () => {
-    expect(denylist.operationIds).toContain('updateSocialAccountPageProfile');
-    expect(API_TOOLS.map((tool) => tool.name)).not.toContain('updateSocialAccountPageProfile');
-    expect(API_TOOLS.find((tool) => tool.name === 'getSocialAccountPageProfile')).toMatchObject({readOnly: true, toolset: 'social'});
+describe('oneplatform-mcp#75 (revises social-page-profile D-11): only description and website of a page', () => {
+  it('picture and cover are not arguments, and reading stays a read', () => {
+    const tool = API_TOOLS.find((t) => t.name === 'updateSocialAccountPageProfile')!;
+    expect(Object.keys(tool.inputSchema.properties).sort()).toEqual(['about', 'account_id', 'space_owner_id', 'website']);
+    expect(tool).toMatchObject({readOnly: false, readFirst: true});
+    expect(API_TOOLS.find((t) => t.name === 'getSocialAccountPageProfile')).toMatchObject({readOnly: true, toolset: 'social'});
   });
 });
 
