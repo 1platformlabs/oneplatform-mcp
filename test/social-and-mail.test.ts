@@ -103,4 +103,9 @@ describe('social review (revision-de-redes-y-enlaces)', () => {
     expect(sent.map((c) => c.method)).toEqual(['PUT']);
     expect(JSON.parse(sent[0]!.body!)).toEqual({host: null});
   });
+
+  it('gives the tasks back to the owner with assignee_user_id: null, and drops any other null', async () => {
+    const {sent} = await call('updateSocialReviewSettings', {assignee_user_id: null, auto_fix: null});
+    expect(JSON.parse(sent[0]!.body!)).toEqual({assignee_user_id: null});
+  });
 });

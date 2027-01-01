@@ -26,6 +26,8 @@ export interface ApiTool {
   spaceHeader?: boolean;
   /** The same path is read before writing; a failed read writes nothing and the answer carries the old value. */
   readFirst?: boolean;
+  /** Body fields whose explicit null is sent to the API instead of dropped. */
+  sendNull?: string[];
   description: string;
   inputSchema: {type: 'object'; properties: Record<string, unknown>; required: string[]; additionalProperties: false};
 }
@@ -8747,6 +8749,9 @@ export const API_TOOLS: ApiTool[] = [
       "assignee_user_id"
     ],
     "pathPatterns": {},
+    "sendNull": [
+      "assignee_user_id"
+    ],
     "spaceHeader": true,
     "description": "Change how the review works in this portfolio\n\nOnly an administrator of the portfolio. The person who gets the tasks must have a role in it (any active user in a team workspace). With `auto_fix: false`, what would be corrected becomes a task.\n\nauto_fix lets the daily review correct public links without asking. Read getSocialReview first and confirm the change with the person.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
     "inputSchema": {
@@ -8802,6 +8807,9 @@ export const API_TOOLS: ApiTool[] = [
       "ignored"
     ],
     "pathPatterns": {},
+    "sendNull": [
+      "host"
+    ],
     "spaceHeader": true,
     "description": "Say which site an account belongs to, or leave it out\n\nOnly an administrator of the portfolio. Send exactly one of `host` or `ignored`. What a person decides wins over any automatic match and survives reconnecting the account.\n\nSend account_id with exactly one of host or ignored. host: null returns to the automatic match. Never guess which site an account belongs to: ask the person.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
     "inputSchema": {
@@ -8917,7 +8925,7 @@ export const API_TOOLS: ApiTool[] = [
     "bodyParams": [],
     "pathPatterns": {},
     "spaceHeader": true,
-    "description": "Review the portfolio now\n\nOnly an administrator of the portfolio. It starts in the background: read `GET /social/review` until `checking` is `false`. With one already running it answers the same.\n\nWith actions_enabled and auto_fix on (see getSocialReview), a run can change links of the sites and the website of a page, and open tasks. It answers at once: read getSocialReview until checking is false.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "description": "Review the portfolio now\n\nOnly an administrator of the portfolio. It starts in the background: read `GET /social/review` until `checking` is `false`. With one already running it answers the same. At most 6/hour per portfolio, whoever asks: past that, 429 `social_review_too_many`.\n\nWith actions_enabled and auto_fix on (see getSocialReview), a run can change links of the sites and the website of a page, and open tasks. It answers at once: read getSocialReview until checking is false.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
     "inputSchema": {
       "type": "object",
       "properties": {

@@ -118,7 +118,8 @@ export function prepare(tool: ApiTool, args: Record<string, unknown>): {path: st
   if (tool.bodyParams.length) {
     body = {};
     for (const name of tool.bodyParams) {
-      if (known(name)) body[name] = args[name];
+      // `sendNull`: fields where an explicit null is an order («back to automatic»), not an absence.
+      if (known(name) || (args[name] === null && tool.sendNull?.includes(name) && !tool.omit.includes(name))) body[name] = args[name];
     }
   }
   return {path, query, body};
