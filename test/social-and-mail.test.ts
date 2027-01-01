@@ -1,5 +1,5 @@
 /** oneplatform-mcp#56, #71, #72, #73, #75: retry keys, media, portfolios, mail and a page's profile. */
-import {describe, expect, it} from 'vitest';
+import {describe, expect, it, vi} from 'vitest';
 
 import {API_TOOLS} from '../src/generated/tools.js';
 import {connect, fakeApi, KEYS, type Responder} from './helpers.js';
@@ -80,6 +80,14 @@ describe('page profile (#75)', () => {
     const images = {picture_media_id: 'a'.repeat(24), cover_media_id: 'b'.repeat(24)};
     const {sent} = await call('updateSocialAccountPageProfile', {account_id: OWNER, ...images}, () => ({status: 200, body: {data: {}}}));
     expect(JSON.parse(sent[1]!.body!)).toEqual(images);
+  });
+
+  it('waits for the network to process an image, and reads with the short limit', async () => {
+    const limits: number[] = [];
+    const spy = vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => { limits.push(ms); return new AbortController().signal; });
+    await call('updateSocialAccountPageProfile', args, () => ({status: 200, body: {data: {}}}));
+    spy.mockRestore();
+    expect(limits.slice(-2)).toEqual([15_000, 90_000]);
   });
 
   it('writes nothing when the profile cannot be read', async () => {

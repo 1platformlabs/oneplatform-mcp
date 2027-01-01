@@ -17,7 +17,7 @@ import {formData, UploadRejected} from './uploads.js';
 export const MAX_RESPONSE_BYTES = 100 * 1024;
 export const DEFAULT_LIST_LIMIT = 20;
 const DEFAULT_TIMEOUT_MS = 15_000;
-/** A multipart call sends megabytes and the API checks and stores each file. */
+/** A multipart call sends megabytes and the API checks and stores each file; a page's picture makes the network fetch and process an image. */
 const UPLOAD_TIMEOUT_MS = 90_000;
 
 export interface CallResult {
@@ -177,7 +177,7 @@ export async function callApi(tool: ApiTool, args: Record<string, unknown>, cred
         method,
         headers,
         body,
-        signal: AbortSignal.timeout(deps.timeoutMs ?? (tool.files ? UPLOAD_TIMEOUT_MS : DEFAULT_TIMEOUT_MS)),
+        signal: AbortSignal.timeout(deps.timeoutMs ?? (tool.files || (tool.readFirst && method === tool.method) ? UPLOAD_TIMEOUT_MS : DEFAULT_TIMEOUT_MS)),
       });
       return {status: response.status, body: await response.text(), truncated: false};
     } catch {
