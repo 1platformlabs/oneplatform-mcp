@@ -96,3 +96,11 @@ describe('page profile (#75)', () => {
     expect(result.isError).toBe(true);
   });
 });
+
+describe('social review (revision-de-redes-y-enlaces)', () => {
+  it('returns an account to the automatic match by sending host: null', async () => {
+    const {sent} = await call('setSocialReviewAccount', {account_id: OWNER, host: null});
+    expect(sent.map((c) => c.method)).toEqual(['PUT']);
+    expect(JSON.parse(sent[0]!.body!)).toEqual({host: null});
+  });
+});

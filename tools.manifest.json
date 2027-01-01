@@ -843,6 +843,11 @@
       "toolset": "social"
     },
     {
+      "operationId": "getSocialReview",
+      "readOnly": true,
+      "toolset": "social"
+    },
+    {
       "operationId": "createSocialPost",
       "readOnly": false,
       "toolset": "social",
@@ -902,6 +907,30 @@
       "operationId": "cancelSocialPost",
       "readOnly": false,
       "toolset": "social"
+    },
+    {
+      "operationId": "updateSocialReviewSettings",
+      "readOnly": false,
+      "toolset": "social",
+      "note": "auto_fix lets the daily review correct public links without asking. Read getSocialReview first and confirm the change with the person."
+    },
+    {
+      "operationId": "setSocialReviewAccount",
+      "readOnly": false,
+      "toolset": "social",
+      "note": "Send account_id with exactly one of host or ignored. host: null returns to the automatic match. Never guess which site an account belongs to: ask the person."
+    },
+    {
+      "operationId": "setSocialReviewNetworkUse",
+      "readOnly": false,
+      "toolset": "social",
+      "note": "used: false closes the task of that network. Only send what the person said about using it."
+    },
+    {
+      "operationId": "runSocialReview",
+      "readOnly": false,
+      "toolset": "social",
+      "note": "With actions_enabled and auto_fix on (see getSocialReview), a run can change links of the sites and the website of a page, and open tasks. It answers at once: read getSocialReview until checking is false."
     },
     {
       "operationId": "listTasks",
