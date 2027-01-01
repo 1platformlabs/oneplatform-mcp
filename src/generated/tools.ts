@@ -7918,6 +7918,28 @@ export const API_TOOLS: ApiTool[] = [
                           "type": "string",
                           "pattern": "^(public|unlisted|private)$",
                           "description": "public, unlisted or private"
+                        },
+                        "made_for_kids": {
+                          "anyOf": [
+                            {
+                              "type": "boolean"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Declares whether the video is made for children. Absent or null = not declared"
+                        },
+                        "contains_synthetic_media": {
+                          "anyOf": [
+                            {
+                              "type": "boolean"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Declares realistic content altered or generated with AI. Absent or null = not declared"
                         }
                       },
                       "additionalProperties": false,
@@ -8386,6 +8408,28 @@ export const API_TOOLS: ApiTool[] = [
                           "type": "string",
                           "pattern": "^(public|unlisted|private)$",
                           "description": "public, unlisted or private"
+                        },
+                        "made_for_kids": {
+                          "anyOf": [
+                            {
+                              "type": "boolean"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Declares whether the video is made for children. Absent or null = not declared"
+                        },
+                        "contains_synthetic_media": {
+                          "anyOf": [
+                            {
+                              "type": "boolean"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Declares realistic content altered or generated with AI. Absent or null = not declared"
                         }
                       },
                       "additionalProperties": false,
