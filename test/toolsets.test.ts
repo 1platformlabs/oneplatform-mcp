@@ -186,7 +186,7 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
       'acceptSocialSpaceInvitation', 'archiveSubscriptionPlan', 'assignTask', 'bookAppointment', 'cancelAppointment', 'cancelMerchantSubscription', 'cancelPaymentLink',
       'cancelSocialPost', 'cancelTerminalRequest', 'checkWebsiteBlogProvisioning', 'completeAppointment', 'createBookingLink', 'createContentTarget',
       // createMailThread y replyToMailThread (oneplatform-mcp#73) envían correo real: su descripción exige confirmarlo.
-      // inviteSocialSpaceMember (#72) sólo invita editores; updateSocialAccountPageProfile (#75) sólo descripción y sitio web.
+      // inviteSocialSpaceMember (#72) sólo invita editores; updateSocialAccountPageProfile (#75, #79) lee antes de escribir.
       'createCoupon', 'createCustomer', 'createMailThread', 'createMyIntakeLink', 'createPaymentLink', 'createProspectingProspect', 'createSelfServiceBlog',
       // createStudioOrder (oneplatform-mcp#27, decisión del dueño): el pedido no cobra al crearse; se cobra al entregar.
       'createSocialPost', 'createStudioOrder', 'createSubscriptionInvitation', 'createSubscriptionPlan', 'createSubtask', 'createTask', 'createTerminalRequest',

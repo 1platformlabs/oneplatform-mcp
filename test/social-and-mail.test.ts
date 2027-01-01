@@ -76,6 +76,12 @@ describe('page profile (#75)', () => {
     expect(JSON.parse(text.slice(text.indexOf('{')))).toMatchObject({previous: {data: {about: 'old'}}, result: {data: {about: 'new'}}});
   });
 
+  it('sends the picture and the cover as the ids of uploaded images (#79)', async () => {
+    const images = {picture_media_id: 'a'.repeat(24), cover_media_id: 'b'.repeat(24)};
+    const {sent} = await call('updateSocialAccountPageProfile', {account_id: OWNER, ...images}, () => ({status: 200, body: {data: {}}}));
+    expect(JSON.parse(sent[1]!.body!)).toEqual(images);
+  });
+
   it('writes nothing when the profile cannot be read', async () => {
     const {sent, result} = await call('updateSocialAccountPageProfile', args, (c) => ({status: c.url.endsWith('/token') ? 200 : 503, body: {}}));
     expect(sent.map((c) => c.method)).toEqual(['GET']);

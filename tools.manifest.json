@@ -880,12 +880,8 @@
       "operationId": "updateSocialAccountPageProfile",
       "readOnly": false,
       "toolset": "social",
-      "omit": [
-        "picture_media_id",
-        "cover_media_id"
-      ],
       "readFirst": true,
-      "note": "Changes the description (about) or website of a connected page. The change is PUBLIC AT ONCE: show the person the current value (getSocialAccountPageProfile) next to the new one and wait for their yes. The answer carries `previous`, the profile as it was; write it back to revert. Picture and cover are changed in the dashboard."
+      "note": "Changes the description (about), website, profile picture or cover of a connected page. For an image, upload it first with uploadSocialMedia (JPEG or PNG) and pass its id. The change is PUBLIC AT ONCE: show the person the current value (getSocialAccountPageProfile) next to the new one and wait for their yes. The answer carries `previous`, the profile as it was; write the description or website back to revert. The old picture and cover come only as temporary addresses: download them from getSocialAccountPageProfile before replacing them."
     },
     {
       "operationId": "updateSocialPost",
