@@ -8214,10 +8214,7 @@ export const API_TOOLS: ApiTool[] = [
     "path": "/api/v1/social/accounts/{account_id}/page-profile",
     "readOnly": false,
     "toolset": "social",
-    "omit": [
-      "picture_media_id",
-      "cover_media_id"
-    ],
+    "omit": [],
     "redact": [],
     "pathParams": [
       "account_id"
@@ -8225,12 +8222,14 @@ export const API_TOOLS: ApiTool[] = [
     "queryParams": [],
     "bodyParams": [
       "about",
-      "website"
+      "website",
+      "picture_media_id",
+      "cover_media_id"
     ],
     "pathPatterns": {},
     "readFirst": true,
     "spaceHeader": true,
-    "description": "Change the public profile of a connected page\n\nChanges the description, website, profile picture or cover photo of a Facebook page. The change is public at once. Everything is validated before the first change; then each field is written on its own, so the answer is 200 with one entry per field in `results`: `status` is `updated`, or `failed` with a `code` (`social_permission_missing`, `social_account_inactive`, `social_rate_limited`, `social_provider_rejected`, `social_provider_error`, or `social_page_profile_unconfirmed` when the network did not confirm it). Check `results`: 200 does not mean every field changed. `profile` is the profile\n\nChanges the description (about) or website of a connected page. The change is PUBLIC AT ONCE: show the person the current value (getSocialAccountPageProfile) next to the new one and wait for their yes. The answer carries `previous`, the profile as it was; write it back to revert. Picture and cover are changed in the dashboard.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "description": "Change the public profile of a connected page\n\nChanges the description, website, profile picture or cover photo of a Facebook page. The change is public at once. Everything is validated before the first change; then each field is written on its own, so the answer is 200 with one entry per field in `results`: `status` is `updated`, or `failed` with a `code` (`social_permission_missing`, `social_account_inactive`, `social_rate_limited`, `social_provider_rejected`, `social_provider_error`, or `social_page_profile_unconfirmed` when the network did not confirm it). Check `results`: 200 does not mean every field changed. `profile` is the profile\n\nChanges the description (about), website, profile picture or cover of a connected page. For an image, upload it first with uploadSocialMedia (JPEG or PNG) and pass its id. The change is PUBLIC AT ONCE: show the person the current value (getSocialAccountPageProfile) next to the new one and wait for their yes. The answer carries `previous`, the profile as it was; write the description or website back to revert. The old picture and cover come only as temporary addresses: download them from getSocialAccountPageProfile before replacing them.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -8260,6 +8259,30 @@ export const API_TOOLS: ApiTool[] = [
             }
           ],
           "description": "Website of the page: a public `https` address with a domain, not an IP (up to 255 characters)."
+        },
+        "picture_media_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 24
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Profile picture: id of a JPEG or PNG uploaded with `POST /social/media`."
+        },
+        "cover_media_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 24
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Cover photo: id of a JPEG or PNG uploaded with `POST /social/media`."
         },
         "space_owner_id": {
           "type": "string",

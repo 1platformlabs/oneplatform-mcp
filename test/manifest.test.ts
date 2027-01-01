@@ -304,10 +304,10 @@ describe('blog-con-video-del-estudio: a video is placed in a store article only 
   });
 });
 
-describe('oneplatform-mcp#75 (revises social-page-profile D-11): only description and website of a page', () => {
-  it('picture and cover are not arguments, and reading stays a read', () => {
+describe('oneplatform-mcp#75 and #79: the whole public profile of a page', () => {
+  it('picture and cover travel as media ids, and reading stays a read', () => {
     const tool = API_TOOLS.find((t) => t.name === 'updateSocialAccountPageProfile')!;
-    expect(Object.keys(tool.inputSchema.properties).sort()).toEqual(['about', 'account_id', 'space_owner_id', 'website']);
+    expect(Object.keys(tool.inputSchema.properties).sort()).toEqual(['about', 'account_id', 'cover_media_id', 'picture_media_id', 'space_owner_id', 'website']);
     expect(tool).toMatchObject({readOnly: false, readFirst: true});
     expect(API_TOOLS.find((t) => t.name === 'getSocialAccountPageProfile')).toMatchObject({readOnly: true, toolset: 'social'});
   });

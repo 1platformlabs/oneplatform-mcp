@@ -52,7 +52,8 @@ model to show recipients, subject and body first; it takes plain text only, with
 conversation demands a `request_id`; a reply has no retry key in the API, so read the thread before sending again.
 `createSocialPost` and `createCoupon` demand a `request_id` too, so a retry does not create a second one.
 `updateSocialAccountPageProfile` is public at once: the server reads the page first, writes nothing if it cannot, and
-answers with the previous values.
+answers with the previous values. A new picture or cover is uploaded with `uploadSocialMedia` (JPEG or PNG) and passed by id;
+the old one is only a temporary address, so download it first if it may be needed again.
 Publishing right away, approving, replying to comments and paying stay outside the MCP. Ordering a studio piece (`createStudioOrder`) charges nothing on the spot: the price the person confirmed (`expected_amount`) is sealed and charged when the piece is delivered; its 1 to 5 photos travel as base64 text (JPEG, PNG or WebP, 10 MB in total) and the server never downloads a URL. The call demands `expected_amount` and a `request_id` (one per confirmed piece, the same on every retry): the Idempotency-Key is sha256 of the user key and that id, so a retry returns the existing order. A model can only write small images as arguments: large ones need a client that fills the argument from the file. In
 `prospecting`, approving, sending, marking as sent, changing the mode, handing over to sales, excluding companies
 and reading contact data also stay outside: drafts are reviewed by a person in the dashboard. In `coupons`, balance
@@ -63,7 +64,7 @@ person's own portfolio unless `space_owner_id` (from `listSocialSpaces`) names o
 applies their role there. Images are uploaded here (JPEG, PNG or WebP, 10 MB); videos, inviting an admin, changing a
 role, removing a member and leaving a portfolio stay in the dashboard. Making a draft from a studio piece, a site blog post or a sales offer stays in the dashboard (those drafts are
 recorded as made there; an agent writes its own draft with `createSocialPost`), and so do the balance forecast and
-turning a comment into a sales lead. A page's picture and cover also stay in the dashboard. In content sites, transferring or renewing a domain, choosing nameservers, switching modules on or off, writing referral links, pages, themes and single listings, settling reports, and the public `/sites/{slug}` reads stay outside. The exact list is in
+turning a comment into a sales lead. In content sites, transferring or renewing a domain, choosing nameservers, switching modules on or off, writing referral links, pages, themes and single listings, settling reports, and the public `/sites/{slug}` reads stay outside. The exact list is in
 [`tools.manifest.json`](tools.manifest.json) and what can never be exposed, in [`denylist.json`](denylist.json):
 administration, credentials, webhooks, charges, tax issuance and money movements. Payouts are read only; the only domain write is the purchase (`delegateWebsiteDomain` only sends the nameservers the site's own check asked for). `startTenantProvisioning` creates a catalogue site on a domain you own (content only, never a store); follow it with `getTenantProvisioning`. Triggering an agent run, building one from scratch, deleting agents or keywords, approving a content plan topic, creating or archiving a plan and writing an article on demand stay outside.
 
