@@ -96,3 +96,43 @@ describe('page profile (#75)', () => {
     expect(result.isError).toBe(true);
   });
 });
+
+describe('videos in parts', () => {
+  const ID = 'c'.repeat(24);
+
+  it('always asks for signed addresses and refuses the other way before the network', async () => {
+    const {sent} = await call('createSocialMediaUpload', {bytes: 13_000_000, filename: 'short.mp4', send_to: 'storage', space_owner_id: OWNER});
+    expect(JSON.parse(sent[0]!.body!)).toEqual({bytes: 13_000_000, filename: 'short.mp4', send_to: 'storage'});
+    expect(sent[0]!.headers['x-social-space']).toBe(OWNER);
+    for (const send_to of ['api', undefined]) {
+      const other = await call('createSocialMediaUpload', {bytes: 1, send_to});
+      expect(other.sent).toHaveLength(0);
+      expect(other.result.isError).toBe(true);
+    }
+  });
+
+  it('hands the addresses over whole: sixteen parts fit in the answer', async () => {
+    const part_urls = Array.from({length: 16}, (_, i) => ({part: i + 1, bytes: 33_554_432, url: `https://storage.example/${'k'.repeat(900)}?partNumber=${i + 1}`}));
+    const {text} = await call('createSocialMediaUpload', {bytes: 500_000_000, send_to: 'storage'}, (c) => c.url.endsWith('/uploads') ? {status: 201, body: {data: {upload_id: ID, part_urls}}} : {status: 200, body: {}});
+    expect(JSON.parse(text.slice(text.indexOf('{'))).data.part_urls).toEqual(part_urls);
+  });
+
+  it('completes and cancels in the same portfolio', async () => {
+    const done = await call('completeSocialMediaUpload', {upload_id: ID, space_owner_id: OWNER});
+    expect([done.sent[0]!.method, new URL(done.sent[0]!.url).pathname]).toEqual(['POST', `/api/v1/social/media/uploads/${ID}/complete`]);
+    const gone = await call('abortSocialMediaUpload', {upload_id: ID, space_owner_id: OWNER});
+    expect([gone.sent[0]!.method, new URL(gone.sent[0]!.url).pathname]).toEqual(['DELETE', `/api/v1/social/media/uploads/${ID}`]);
+    for (const r of [done, gone]) expect(r.sent[0]!.headers['x-social-space']).toBe(OWNER);
+  });
+
+  it('never offers to send the bytes of a part as an argument', () => expect(tool('putSocialMediaUploadPart')).toBeUndefined());
+});
+
+describe('video declarations', () => {
+  it('createSocialPost and updateSocialPost take both', () => {
+    for (const name of ['createSocialPost', 'updateSocialPost']) {
+      const schema = JSON.stringify(tool(name).inputSchema);
+      for (const field of ['made_for_kids', 'contains_synthetic_media']) expect(schema).toContain(field);
+    }
+  });
+});
