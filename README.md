@@ -26,7 +26,7 @@ documentation itself is written in Spanish. With keys, the server adds the API t
 | `sales` | Readiness, channels, offers, leads, board and funnel report |
 | `agents` | Agents, catalog, tools, budget, runs and pending actions; read one agent and **edit** it (name, persona, instructions); **stop** a run; **install** one from the catalog, assign its sites, set its **budget** (authorizes spending) and its target keywords; read the **content plans** with their topics and **discard** a topic (approving it stays in the dashboard); knowledge base sources, usage and sync selection, and **try a search** in it (charged per search) |
 | `scheduling` | Calendar, visits, free slots, advisors and booking links; **book, move, reassign, complete and cancel** a visit; **get** the booking link of a record or an offer's own link (without revoking the current one) |
-| `social` | Settings, portfolios, connected accounts, a page's public profile, posts, calendar, comments, analytics and approvals; **upload** an image; **create and edit** a draft, **schedule** (or send for approval), **move** and **cancel** a post; **invite** an editor to the own portfolio and **accept** an invitation; **change** a page's description and website |
+| `social` | Settings, portfolios, connected accounts, a page's public profile, posts, calendar, comments, analytics and approvals; **upload** an image or a video; **create and edit** a draft, **schedule** (or send for approval), **move** and **cancel** a post; **invite** an editor to the own portfolio and **accept** an invitation; **change** a page's description and website |
 | `tasks` | Tasks, subtasks, the available-subtasks inbox and files; **create, edit and assign** tasks, **create** subtasks and **take or complete** a subtask |
 | `studio` | Creative studio template catalog, orders, delivered pieces and their links, debts and presenters; **order** a piece (charged when it is delivered; photos as base64, never a URL) |
 | `prospecting` | Goals, readiness, funnel, metrics and prospect list **without contact data**; **add** and **import** prospects (the MCP never approves or sends messages); goals with their own columns: goal types, board and cards (without the contact), **create** a type or a goal, **edit** a type, and **add, import, edit and move** cards |
@@ -61,7 +61,9 @@ redemption, the stores' redemption protocol, batch issuance and creating a store
 stay outside; a store's coupons can be read but are edited only in the dashboard. In the knowledge base, uploading, reindexing and deleting a source (indexing is
 charged and deleting does not refund it) and changing which FAQs and sites stay in sync also stay outside. In `social` the tools work on the
 person's own portfolio unless `space_owner_id` (from `listSocialSpaces`) names one they are an active member of; the API
-applies their role there. Images are uploaded here (JPEG, PNG or WebP, 10 MB); videos, inviting an admin, changing a
+applies their role there. Images are uploaded here (JPEG, PNG or WebP, 10 MB). A video never travels in the arguments:
+`createSocialMediaUpload` answers one signed address per part, the client sends each part there with a plain `PUT`, and
+`completeSocialMediaUpload` gives the id; a client that cannot send an HTTP request uploads it in the dashboard. Inviting an admin, changing a
 role, removing a member and leaving a portfolio stay in the dashboard. Making a draft from a studio piece, a site blog post or a sales offer stays in the dashboard (those drafts are
 recorded as made there; an agent writes its own draft with `createSocialPost`), and so do the balance forecast and
 turning a comment into a sales lead. In content sites, transferring or renewing a domain, choosing nameservers, switching modules on or off, writing referral links, pages, themes and single listings, settling reports, and the public `/sites/{slug}` reads stay outside. The exact list is in
