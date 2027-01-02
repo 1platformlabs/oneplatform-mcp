@@ -10285,6 +10285,1051 @@ export const API_TOOLS: ApiTool[] = [
     }
   },
   {
+    "name": "listProspectingGoalTypes",
+    "method": "GET",
+    "path": "/api/v1/prospecting/goal-types",
+    "readOnly": true,
+    "toolset": "prospecting",
+    "omit": [],
+    "redact": [],
+    "pathParams": [],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "List the goal types of your workspace\n\nGoal types and the templates they are created from. `enabled` says whether this workspace can create types and goals with a type; with it off, the types that already exist are still listed and operable. Every member with the module can read them. **Auth:** `Authorization: Bearer <app_token>` + `x-user-token: <user_token>`. The workspace is always the caller's own. Writing is for the goal's owner or a workspace administrator.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "createProspectingGoalType",
+    "method": "POST",
+    "path": "/api/v1/prospecting/goal-types",
+    "readOnly": false,
+    "toolset": "prospecting",
+    "omit": [],
+    "redact": [],
+    "pathParams": [],
+    "queryParams": [],
+    "bodyParams": [
+      "template",
+      "name"
+    ],
+    "pathPatterns": {},
+    "description": "Create a goal type from a template\n\nCopies the template's columns into a new type of your workspace: changing the template later never touches it. Workspace administrators only, with goal types switched on. A workspace has up to 10 types. **Auth:** `Authorization: Bearer <app_token>` + `x-user-token: <user_token>`. The workspace is always the caller's own. Writing is for the goal's owner or a workspace administrator.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "template": {
+          "type": "string",
+          "enum": [
+            "applications",
+            "search_opportunities"
+          ],
+          "description": "Template to copy the columns from"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 80,
+          "minLength": 1,
+          "pattern": "\\S",
+          "description": "Name of the type"
+        }
+      },
+      "required": [
+        "template",
+        "name"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "updateProspectingGoalType",
+    "method": "PATCH",
+    "path": "/api/v1/prospecting/goal-types/{type_id}",
+    "readOnly": false,
+    "toolset": "prospecting",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "type_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [
+      "rev",
+      "name",
+      "stages",
+      "field_labels"
+    ],
+    "pathPatterns": {},
+    "description": "Edit a goal type\n\nRenames the type, replaces its list of columns or renames four card fields. `stages` is the whole list in board order: every existing column must be in it, because a column is hidden, never deleted; a new column goes without `key` and with `label`. Every goal of the type shows the change and every card keeps its column. Send the `rev` you read: a newer one answers 409. Administrators only. **Auth:** `Authorization: Bearer <app_token>` + `x-user-token: <user_token>`. The workspace is always the caller's own. Writing is for the goal's owner or a workspace administrator.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "type_id": {
+          "type": "string",
+          "description": "Goal type id"
+        },
+        "rev": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Revision you read; a newer one answers 409"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 80,
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "New name of the type"
+        },
+        "stages": {
+          "anyOf": [
+            {
+              "items": {
+                "properties": {
+                  "key": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 40,
+                        "minLength": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Key of an existing column. Omit it for a new column (the server generates the key)"
+                  },
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 60
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Name of the column. Required for a new column; `null` on a template column = its template name"
+                  },
+                  "closed": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Whether the column closes the process; omitted = unchanged"
+                  },
+                  "hidden": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Hide the column; omitted = unchanged"
+                  }
+                },
+                "additionalProperties": false,
+                "type": "object"
+              },
+              "type": "array",
+              "maxItems": 40
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The WHOLE list of columns, in board order. Every existing column must be in it (columns are hidden, never deleted); new ones go without `key` and with `label`. At most 20 columns, 2 to 12 visible, at least one visible that is not a closing one"
+        },
+        "field_labels": {
+          "anyOf": [
+            {
+              "properties": {
+                "title": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 40
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Name of the title field; `null` = the template's"
+                },
+                "company": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 40
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Name of the organisation field; `null` = the template's"
+                },
+                "amount": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 40
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Name of the amount field; `null` = the template's"
+                },
+                "document": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 40
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Name of the document field; `null` = the template's"
+                }
+              },
+              "additionalProperties": false,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Names of four card fields"
+        }
+      },
+      "required": [
+        "type_id",
+        "rev"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "createProspectingTrackedGoal",
+    "method": "POST",
+    "path": "/api/v1/prospecting/tracked-goals",
+    "readOnly": false,
+    "toolset": "prospecting",
+    "omit": [],
+    "redact": [],
+    "pathParams": [],
+    "queryParams": [],
+    "bodyParams": [
+      "name",
+      "type_id"
+    ],
+    "pathPatterns": {},
+    "description": "Create a goal that follows a goal type\n\nA goal with the columns of one of your workspace's goal types, owned by the caller. It asks only for a name: it has no messages, agent or sending, and stays in `draft`. It counts towards the workspace's limit of open goals. Needs goal types switched on. **Auth:** `Authorization: Bearer <app_token>` + `x-user-token: <user_token>`. The workspace is always the caller's own. Writing is for the goal's owner or a workspace administrator.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 80,
+          "minLength": 1,
+          "pattern": "\\S",
+          "description": "Name of the goal"
+        },
+        "type_id": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "description": "Goal type of your workspace the goal follows"
+        }
+      },
+      "required": [
+        "name",
+        "type_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "getProspectingTrackingBoard",
+    "method": "GET",
+    "path": "/api/v1/prospecting/goals/{goal_id}/tracking-board",
+    "readOnly": true,
+    "toolset": "prospecting",
+    "omit": [],
+    "redact": [
+      "contact"
+    ],
+    "pathParams": [
+      "goal_id"
+    ],
+    "queryParams": [
+      "per_stage"
+    ],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "Board of a goal that follows a goal type\n\nThe goal's type and its columns in order — the visible ones, plus a hidden one while it still holds cards — each with its total and its most recently moved cards (up to `per_stage`). **Auth:** `Authorization: Bearer <app_token>` + `x-user-token: <user_token>`. The workspace is always the caller's own. Writing is for the goal's owner or a workspace administrator.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "goal_id": {
+          "type": "string",
+          "description": "Goal id"
+        },
+        "per_stage": {
+          "type": "integer",
+          "maximum": 20,
+          "minimum": 1,
+          "description": "Cards per column (max 20)",
+          "default": 5
+        }
+      },
+      "required": [
+        "goal_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "listProspectingRecords",
+    "method": "GET",
+    "path": "/api/v1/prospecting/goals/{goal_id}/records",
+    "readOnly": true,
+    "toolset": "prospecting",
+    "omit": [],
+    "redact": [
+      "contact"
+    ],
+    "pathParams": [
+      "goal_id"
+    ],
+    "queryParams": [
+      "stage",
+      "sort",
+      "limit",
+      "offset"
+    ],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "List the cards of a goal\n\nCards of a goal that follows a goal type, optionally of one column. Without `sort`, search opportunities go from most to least searched and any other goal by most recently moved. Lists never carry the history. **Auth:** `Authorization: Bearer <app_token>` + `x-user-token: <user_token>`. The workspace is always the caller's own. Writing is for the goal's owner or a workspace administrator.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "goal_id": {
+          "type": "string",
+          "description": "Goal id"
+        },
+        "stage": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 40
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Only cards in this column (its key)"
+        },
+        "sort": {
+          "anyOf": [
+            {
+              "enum": [
+                "recent",
+                "volume"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`volume`: most searched first; `recent`: most recently moved first"
+        },
+        "limit": {
+          "type": "integer",
+          "maximum": 100,
+          "minimum": 1,
+          "description": "Page size (max 100)",
+          "default": 20
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Items to skip",
+          "default": 0
+        }
+      },
+      "required": [
+        "goal_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "getProspectingRecord",
+    "method": "GET",
+    "path": "/api/v1/prospecting/records/{record_id}",
+    "readOnly": true,
+    "toolset": "prospecting",
+    "omit": [],
+    "redact": [
+      "contact"
+    ],
+    "pathParams": [
+      "record_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "description": "Get a card with its history\n\nOne card of your workspace with its history: its creation and its moves (the last 100). **Auth:** `Authorization: Bearer <app_token>` + `x-user-token: <user_token>`. The workspace is always the caller's own. Writing is for the goal's owner or a workspace administrator.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "record_id": {
+          "type": "string",
+          "description": "Record (card) id"
+        }
+      },
+      "required": [
+        "record_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "createProspectingRecord",
+    "method": "POST",
+    "path": "/api/v1/prospecting/goals/{goal_id}/records",
+    "readOnly": false,
+    "toolset": "prospecting",
+    "omit": [],
+    "redact": [
+      "contact"
+    ],
+    "pathParams": [
+      "goal_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [
+      "company",
+      "link",
+      "amount",
+      "fit",
+      "contact",
+      "document",
+      "next_step",
+      "next_step_on",
+      "notes",
+      "country",
+      "title",
+      "stage"
+    ],
+    "pathPatterns": {},
+    "description": "Add a card\n\nAdds a card to a goal that follows a goal type. The link is its identity: if a card of the goal already has the same link — or, without a link, the same organisation and title — that card is returned unchanged with `created: false` and HTTP 200. Without `stage` it goes to the first visible column that does not close. Only the goal's owner or an administrator, on an active goal. **Auth:** `Authorization: Bearer <app_token>` + `x-user-token: <user_token>`. The workspace is always the caller's own. Writing is for the goal's owner or a workspace administrator.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "goal_id": {
+          "type": "string",
+          "description": "Goal id"
+        },
+        "company": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 200
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Organisation"
+        },
+        "link": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 2000
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "http(s) link of the opening, page or document; without a scheme it is saved with `https://`. It is the card's identity in its goal: the same link (letter case of the domain, tracking parameters and most fragments aside) is the same card"
+        },
+        "amount": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 120
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Amount, as free text"
+        },
+        "fit": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Fit, from 0 to 100"
+        },
+        "contact": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 300
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Contact person, as free text"
+        },
+        "document": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 500
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Document used (name or reference)"
+        },
+        "next_step": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 300
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Next step"
+        },
+        "next_step_on": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 10
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Day of the next step, `YYYY-MM-DD` (a day, not an instant). Empty or `null` clears it"
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 4000
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Notes"
+        },
+        "country": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z]{2}$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Search opportunities only: country of the search (two lower-case letters). Omitted = `es` for a new card, unchanged for an existing one. Other templates ignore it"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "\\S",
+          "description": "Title of the card"
+        },
+        "stage": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 40,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Key of a visible column; omitted = the first visible column that does not close"
+        }
+      },
+      "required": [
+        "goal_id",
+        "title"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "importProspectingRecords",
+    "method": "POST",
+    "path": "/api/v1/prospecting/goals/{goal_id}/records/import",
+    "readOnly": false,
+    "toolset": "prospecting",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "goal_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [
+      "rows"
+    ],
+    "pathPatterns": {},
+    "description": "Import cards\n\nUp to the workspace's row limit. Each row is created, skipped because its card already exists (an existing card is never modified), or rejected with its row number and reason; the three add up to the rows sent. `stage` takes a column's key or its name. **Auth:** `Authorization: Bearer <app_token>` + `x-user-token: <user_token>`. The workspace is always the caller's own. Writing is for the goal's owner or a workspace administrator.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "goal_id": {
+          "type": "string",
+          "description": "Goal id"
+        },
+        "rows": {
+          "items": {
+            "properties": {
+              "company": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Organisation"
+              },
+              "link": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "http(s) link of the opening, page or document; without a scheme it is saved with `https://`. It is the card's identity in its goal: the same link (letter case of the domain, tracking parameters and most fragments aside) is the same card"
+              },
+              "amount": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Amount, as free text"
+              },
+              "fit": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "maximum": 100,
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Fit, from 0 to 100"
+              },
+              "contact": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Contact person, as free text"
+              },
+              "document": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Document used (name or reference)"
+              },
+              "next_step": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Next step"
+              },
+              "next_step_on": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 10
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Day of the next step, `YYYY-MM-DD` (a day, not an instant). Empty or `null` clears it"
+              },
+              "notes": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 4000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Notes"
+              },
+              "country": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[a-z]{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Search opportunities only: country of the search (two lower-case letters). Omitted = `es` for a new card, unchanged for an existing one. Other templates ignore it"
+              },
+              "title": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Title of the card (a row without one is rejected)"
+              },
+              "stage": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Key or name of a visible column; empty = the first visible column that does not close"
+              }
+            },
+            "additionalProperties": false,
+            "type": "object"
+          },
+          "type": "array",
+          "maxItems": 1000,
+          "minItems": 1,
+          "description": "Rows to import (the workspace limit applies)"
+        }
+      },
+      "required": [
+        "goal_id",
+        "rows"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "updateProspectingRecord",
+    "method": "PATCH",
+    "path": "/api/v1/prospecting/records/{record_id}",
+    "readOnly": false,
+    "toolset": "prospecting",
+    "omit": [],
+    "redact": [
+      "contact"
+    ],
+    "pathParams": [
+      "record_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [
+      "company",
+      "link",
+      "amount",
+      "fit",
+      "contact",
+      "document",
+      "next_step",
+      "next_step_on",
+      "notes",
+      "country",
+      "rev",
+      "title"
+    ],
+    "pathPatterns": {},
+    "description": "Edit a card\n\nEdits the card's data (not its column: that is a move). Send the `rev` you read: if someone changed the card since, 409 `prospecting_record_changed` and nothing is written. An empty or `null` `next_step_on`, or an empty `link`, clears it. A link another card of the goal uses is a 409. **Auth:** `Authorization: Bearer <app_token>` + `x-user-token: <user_token>`. The workspace is always the caller's own. Writing is for the goal's owner or a workspace administrator.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "record_id": {
+          "type": "string",
+          "description": "Record (card) id"
+        },
+        "company": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 200
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Organisation"
+        },
+        "link": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 2000
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "http(s) link of the opening, page or document; without a scheme it is saved with `https://`. It is the card's identity in its goal: the same link (letter case of the domain, tracking parameters and most fragments aside) is the same card"
+        },
+        "amount": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 120
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Amount, as free text"
+        },
+        "fit": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Fit, from 0 to 100"
+        },
+        "contact": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 300
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Contact person, as free text"
+        },
+        "document": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 500
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Document used (name or reference)"
+        },
+        "next_step": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 300
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Next step"
+        },
+        "next_step_on": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 10
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Day of the next step, `YYYY-MM-DD` (a day, not an instant). Empty or `null` clears it"
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 4000
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Notes"
+        },
+        "country": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z]{2}$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Search opportunities only: country of the search (two lower-case letters). Omitted = `es` for a new card, unchanged for an existing one. Other templates ignore it"
+        },
+        "rev": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Revision you read; a newer one answers 409 `prospecting_record_changed`"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Title of the card"
+        }
+      },
+      "required": [
+        "record_id",
+        "rev"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "moveProspectingRecord",
+    "method": "POST",
+    "path": "/api/v1/prospecting/records/{record_id}/move",
+    "readOnly": false,
+    "toolset": "prospecting",
+    "omit": [],
+    "redact": [
+      "contact"
+    ],
+    "pathParams": [
+      "record_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [
+      "from",
+      "to",
+      "note"
+    ],
+    "pathPatterns": {},
+    "description": "Move a card to another column\n\nMoves the card from the column you saw it in (`from`) to any visible column (`to`): skipping columns, going back and reopening a closed one are all allowed. If someone moved it meanwhile, 409 `prospecting_record_changed` with its real column in `data.stage`, and nothing is written. Each move is kept in the history. Moving does not change `rev`. **Auth:** `Authorization: Bearer <app_token>` + `x-user-token: <user_token>`. The workspace is always the caller's own. Writing is for the goal's owner or a workspace administrator.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "record_id": {
+          "type": "string",
+          "description": "Record (card) id"
+        },
+        "from": {
+          "type": "string",
+          "maxLength": 40,
+          "minLength": 1,
+          "description": "Column you saw the card in"
+        },
+        "to": {
+          "type": "string",
+          "maxLength": 40,
+          "minLength": 1,
+          "description": "Visible column to move it to"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional note for the history",
+          "default": ""
+        }
+      },
+      "required": [
+        "record_id",
+        "from",
+        "to"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "listCoupons",
     "method": "GET",
     "path": "/api/v1/coupons",

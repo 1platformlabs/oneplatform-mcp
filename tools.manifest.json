@@ -1085,6 +1085,79 @@
       "toolset": "prospecting"
     },
     {
+      "operationId": "listProspectingGoalTypes",
+      "readOnly": true,
+      "toolset": "prospecting"
+    },
+    {
+      "operationId": "createProspectingGoalType",
+      "readOnly": false,
+      "toolset": "prospecting"
+    },
+    {
+      "operationId": "updateProspectingGoalType",
+      "readOnly": false,
+      "toolset": "prospecting"
+    },
+    {
+      "operationId": "createProspectingTrackedGoal",
+      "readOnly": false,
+      "toolset": "prospecting"
+    },
+    {
+      "operationId": "getProspectingTrackingBoard",
+      "readOnly": true,
+      "redact": [
+        "contact"
+      ],
+      "toolset": "prospecting"
+    },
+    {
+      "operationId": "listProspectingRecords",
+      "readOnly": true,
+      "redact": [
+        "contact"
+      ],
+      "toolset": "prospecting"
+    },
+    {
+      "operationId": "getProspectingRecord",
+      "readOnly": true,
+      "redact": [
+        "contact"
+      ],
+      "toolset": "prospecting"
+    },
+    {
+      "operationId": "createProspectingRecord",
+      "readOnly": false,
+      "redact": [
+        "contact"
+      ],
+      "toolset": "prospecting"
+    },
+    {
+      "operationId": "importProspectingRecords",
+      "readOnly": false,
+      "toolset": "prospecting"
+    },
+    {
+      "operationId": "updateProspectingRecord",
+      "readOnly": false,
+      "redact": [
+        "contact"
+      ],
+      "toolset": "prospecting"
+    },
+    {
+      "operationId": "moveProspectingRecord",
+      "readOnly": false,
+      "redact": [
+        "contact"
+      ],
+      "toolset": "prospecting"
+    },
+    {
       "operationId": "listCoupons",
       "readOnly": true,
       "toolset": "coupons"
