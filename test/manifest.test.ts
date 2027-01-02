@@ -335,3 +335,19 @@ describe('site reputation: the records are kept by the platform, not by an agent
     }
   });
 });
+
+describe('revision-de-redes-y-enlaces: the social review', () => {
+  const tool = (name: string) => API_TOOLS.find((t) => t.name === name)!;
+
+  it('reading is read-only, the other four ask first, and all honour the portfolio', () => {
+    expect(tool('getSocialReview')).toMatchObject({readOnly: true, toolset: 'social', method: 'GET', spaceHeader: true});
+    for (const name of ['updateSocialReviewSettings', 'setSocialReviewAccount', 'setSocialReviewNetworkUse', 'runSocialReview']) {
+      expect(tool(name)).toMatchObject({readOnly: false, toolset: 'social', spaceHeader: true});
+    }
+  });
+
+  it('an account decision can be a host, an explicit null or ignored', () => {
+    expect(Object.keys(tool('setSocialReviewAccount').inputSchema.properties).sort()).toEqual(['account_id', 'host', 'ignored', 'space_owner_id']);
+    expect(tool('setSocialReviewAccount').inputSchema.required).toEqual(['account_id']);
+  });
+});

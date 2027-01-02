@@ -198,11 +198,13 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
       // registerDomain (decisión del dueño, 2026-12-27) cobra en el acto: exige expected_total y request_id.
       'registerDomain', 'registerEmbedDomain', 'removeEmbedDomain', 'replyToMailThread', 'rescheduleAppointment', 'rescheduleSocialPost',
       // reviewContentKeyword (oneplatform-mcp#58) sólo descarta: `restrict` deja status=rejected; aprobar, que termina en un artículo cobrado, queda fuera.
-      'reviewContentKeyword', 'searchKnowledge',
-      'setAgentBudget', 'setAgentWebsites',
+      'reviewContentKeyword',
+      // Revisión de redes: ninguna cobra. Una revisión puede corregir enlaces públicos: su descripción lo dice.
+      'runSocialReview', 'searchKnowledge',
+      'setAgentBudget', 'setAgentWebsites', 'setSocialReviewAccount', 'setSocialReviewNetworkUse',
       // startTenantProvisioning sólo crea sitios de contenido propios, sobre un dominio ya comprado.
       'startTenantProvisioning', 'stopAgentRun', 'submitSocialPost', 'updateAgent', 'updateBranch', 'updateCoupon', 'updateCustomer', 'updateProspectingGoalType', 'updateProspectingRecord',
-      'updateSocialAccountPageProfile', 'updateSocialPost', 'updateSubscriptionPlan', 'updateSubtaskStatus', 'updateTask', 'updateTelemetryIssue', 'updateTerminalRequest',
+      'updateSocialAccountPageProfile', 'updateSocialPost', 'updateSocialReviewSettings', 'updateSubscriptionPlan', 'updateSubtaskStatus', 'updateTask', 'updateTelemetryIssue', 'updateTerminalRequest',
       'updateWebsiteDirectoryStructure', 'uploadSocialMedia',
     ]);
   });

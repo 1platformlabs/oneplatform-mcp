@@ -323,9 +323,12 @@ function addBody(input, bodySchema, require) {
 }
 
 /** Every name in `require` and `omit` must be a field the operation has. */
-function checkFieldNames(input, bodySchema, require) {
+function checkFieldNames(input, bodySchema, require, entry) {
   for (const name of require) {
     if (!input.bodyParams.includes(name)) input.fail(`require "${name}" is not a body field of the operation`);
+  }
+  for (const name of entry.sendNull ?? []) {
+    if (!input.bodyParams.includes(name)) input.fail(`sendNull "${name}" is not a body field of the operation`);
   }
   for (const name of input.omit) {
     if (!bodySchema?.properties?.[name] && !input.queryParams.includes(name)) input.fail(`omit "${name}" is not a field of the operation`);
@@ -383,6 +386,7 @@ function optionalKeys(entry, queryDelimiters) {
     ...(entry.restrict ? {restrict: entry.restrict} : {}),
     ...(entry.idempotencyKey ? {idempotencyKey: true} : {}),
     ...(entry.readFirst ? {readFirst: true} : {}),
+    ...(entry.sendNull ? {sendNull: entry.sendNull} : {}),
   };
 }
 
@@ -395,7 +399,7 @@ function buildTool(spec, entry, found, denylist, errors) {
   addParameters(input, deref(spec, found.op.parameters ?? []));
   const bodySchema = requestBody(spec, entry, found.op, errors);
   addBody(input, bodySchema, require);
-  checkFieldNames(input, bodySchema, require);
+  checkFieldNames(input, bodySchema, require, entry);
   checkResponses(spec, found.op.responses, redact, denylist, fail);
   const spaceHeader = honoursSocialSpace(found.path, found.method);
   applyServerRules(input, entry, require, spaceHeader);
@@ -460,6 +464,8 @@ export interface ApiTool {
   spaceHeader?: boolean;
   /** The same path is read before writing; a failed read writes nothing and the answer carries the old value. */
   readFirst?: boolean;
+  /** Body fields whose explicit null is sent to the API instead of dropped. */
+  sendNull?: string[];
   description: string;
   inputSchema: {type: 'object'; properties: Record<string, unknown>; required: string[]; additionalProperties: false};
 }

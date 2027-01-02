@@ -26,6 +26,8 @@ export interface ApiTool {
   spaceHeader?: boolean;
   /** The same path is read before writing; a failed read writes nothing and the answer carries the old value. */
   readFirst?: boolean;
+  /** Body fields whose explicit null is sent to the API instead of dropped. */
+  sendNull?: string[];
   description: string;
   inputSchema: {type: 'object'; properties: Record<string, unknown>; required: string[]; additionalProperties: false};
 }
@@ -7855,6 +7857,33 @@ export const API_TOOLS: ApiTool[] = [
     }
   },
   {
+    "name": "getSocialReview",
+    "method": "GET",
+    "path": "/api/v1/social/review",
+    "readOnly": true,
+    "toolset": "social",
+    "omit": [],
+    "redact": [],
+    "pathParams": [],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "spaceHeader": true,
+    "description": "Review of the portfolio's social accounts\n\nFor every site of the portfolio and every network it links: whether the account is connected, whether it is posting and whether the public front page links it properly. Reviewed once a day; this answers what is stored and calls no network.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "space_owner_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$",
+          "description": "Work in somebody else's social portfolio: the owner_user_id listSocialSpaces gives for an active membership. Leave it out for your own."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "createSocialPost",
     "method": "POST",
     "path": "/api/v1/social/posts",
@@ -8839,6 +8868,211 @@ export const API_TOOLS: ApiTool[] = [
       "required": [
         "post_id"
       ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "updateSocialReviewSettings",
+    "method": "PATCH",
+    "path": "/api/v1/social/review/settings",
+    "readOnly": false,
+    "toolset": "social",
+    "omit": [],
+    "redact": [],
+    "pathParams": [],
+    "queryParams": [],
+    "bodyParams": [
+      "auto_fix",
+      "assignee_user_id"
+    ],
+    "pathPatterns": {},
+    "sendNull": [
+      "assignee_user_id"
+    ],
+    "spaceHeader": true,
+    "description": "Change how the review works in this portfolio\n\nOnly an administrator of the portfolio. The person who gets the tasks must have a role in it (any active user in a team workspace). With `auto_fix: false`, what would be corrected becomes a task.\n\nauto_fix lets the daily review correct public links without asking. Read getSocialReview first and confirm the change with the person.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "auto_fix": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whether what has only one right answer is corrected without asking. Omit to keep it."
+        },
+        "assignee_user_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Member of the portfolio who gets the tasks; an explicit null gives them back to its owner."
+        },
+        "space_owner_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$",
+          "description": "Work in somebody else's social portfolio: the owner_user_id listSocialSpaces gives for an active membership. Leave it out for your own."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "setSocialReviewAccount",
+    "method": "PUT",
+    "path": "/api/v1/social/review/accounts/{account_id}",
+    "readOnly": false,
+    "toolset": "social",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "account_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [
+      "host",
+      "ignored"
+    ],
+    "pathPatterns": {},
+    "sendNull": [
+      "host"
+    ],
+    "spaceHeader": true,
+    "description": "Say which site an account belongs to, or leave it out\n\nOnly an administrator of the portfolio. Send exactly one of `host` or `ignored`. What a person decides wins over any automatic match and survives reconnecting the account.\n\nSend account_id with exactly one of host or ignored. host: null returns to the automatic match. Never guess which site an account belongs to: ask the person.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "account_id": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Identifier of an account of this portfolio."
+        },
+        "host": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 253
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Site of this portfolio the account belongs to; an explicit null returns to the automatic match."
+        },
+        "ignored": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`true` leaves the account out of the review."
+        },
+        "space_owner_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$",
+          "description": "Work in somebody else's social portfolio: the owner_user_id listSocialSpaces gives for an active membership. Leave it out for your own."
+        }
+      },
+      "required": [
+        "account_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "setSocialReviewNetworkUse",
+    "method": "PUT",
+    "path": "/api/v1/social/review/sites/{host}/networks/{network}",
+    "readOnly": false,
+    "toolset": "social",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "host",
+      "network"
+    ],
+    "queryParams": [],
+    "bodyParams": [
+      "used"
+    ],
+    "pathPatterns": {},
+    "spaceHeader": true,
+    "description": "Say whether a network a site links is in use\n\nOnly an administrator of the portfolio. A network nobody uses leaves the review and its task closes.\n\nused: false closes the task of that network. Only send what the person said about using it.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "host": {
+          "type": "string",
+          "maxLength": 253,
+          "description": "Host of a site of this portfolio."
+        },
+        "network": {
+          "enum": [
+            "facebook",
+            "instagram",
+            "x",
+            "tiktok",
+            "youtube",
+            "linkedin"
+          ],
+          "type": "string",
+          "description": "The network."
+        },
+        "used": {
+          "type": "boolean",
+          "description": "`false` = the site links this network and nobody uses it: it leaves the review."
+        },
+        "space_owner_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$",
+          "description": "Work in somebody else's social portfolio: the owner_user_id listSocialSpaces gives for an active membership. Leave it out for your own."
+        }
+      },
+      "required": [
+        "host",
+        "network",
+        "used"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "runSocialReview",
+    "method": "POST",
+    "path": "/api/v1/social/review/run",
+    "readOnly": false,
+    "toolset": "social",
+    "omit": [],
+    "redact": [],
+    "pathParams": [],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "spaceHeader": true,
+    "description": "Review the portfolio now\n\nOnly an administrator of the portfolio. It starts in the background: read `GET /social/review` until `checking` is `false`. With one already running it answers the same. At most 6/hour per portfolio, whoever asks: past that, 429 `social_review_too_many`.\n\nWith actions_enabled and auto_fix on (see getSocialReview), a run can change links of the sites and the website of a page, and open tasks. It answers at once: read getSocialReview until checking is false.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "space_owner_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$",
+          "description": "Work in somebody else's social portfolio: the owner_user_id listSocialSpaces gives for an active membership. Leave it out for your own."
+        }
+      },
+      "required": [],
       "additionalProperties": false
     }
   },

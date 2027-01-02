@@ -26,7 +26,7 @@ documentation itself is written in Spanish. With keys, the server adds the API t
 | `sales` | Readiness, channels, offers, leads, board and funnel report |
 | `agents` | Agents, catalog, tools, budget, runs and pending actions; read one agent and **edit** it (name, persona, instructions); **stop** a run; **install** one from the catalog, assign its sites, set its **budget** (authorizes spending) and its target keywords; read the **content plans** with their topics and **discard** a topic (approving it stays in the dashboard); knowledge base sources, usage and sync selection, and **try a search** in it (charged per search) |
 | `scheduling` | Calendar, visits, free slots, advisors and booking links; **book, move, reassign, complete and cancel** a visit; **get** the booking link of a record or an offer's own link (without revoking the current one) |
-| `social` | Settings, portfolios, connected accounts, a page's public profile, posts, calendar, comments, analytics and approvals; **upload** an image or a video; **create and edit** a draft, **schedule** (or send for approval), **move** and **cancel** a post; **invite** an editor to the own portfolio and **accept** an invitation; **change** a page's description and website |
+| `social` | Settings, portfolios, connected accounts, a page's public profile, posts, calendar, comments, analytics and approvals; **upload** an image or a video; **create and edit** a draft, **schedule** (or send for approval), **move** and **cancel** a post; **invite** an editor to the own portfolio and **accept** an invitation; **change** a page's description and website; read the daily **review** of the accounts, **run** it, and save its **settings** and decisions |
 | `tasks` | Tasks, subtasks, the available-subtasks inbox and files; **create, edit and assign** tasks, **create** subtasks and **take or complete** a subtask |
 | `studio` | Creative studio template catalog, orders, delivered pieces and their links, debts and presenters; **order** a piece (charged when it is delivered; photos as base64, never a URL) |
 | `prospecting` | Goals, readiness, funnel, metrics and prospect list **without contact data**; **add** and **import** prospects (the MCP never approves or sends messages); goals with their own columns: goal types, board and cards (without the contact), **create** a type or a goal, **edit** a type, and **add, import, edit and move** cards |
@@ -51,6 +51,9 @@ Sending e-mail (`createMailThread`, `replyToMailThread`) reaches other people an
 model to show recipients, subject and body first; it takes plain text only, without hidden copies or attachments. A new
 conversation demands a `request_id`; a reply has no retry key in the API, so read the thread before sending again.
 `createSocialPost` and `createCoupon` demand a `request_id` too, so a retry does not create a second one.
+The social review (`getSocialReview`, `runSocialReview` and three settings tools) is off until the platform team switches it
+on for the workspace (`409 social_review_disabled`). Running it can correct public links and open tasks; none of the five
+charges.
 `updateSocialAccountPageProfile` is public at once: the server reads the page first, writes nothing if it cannot, and
 answers with the previous values. A new picture or cover is uploaded with `uploadSocialMedia` (JPEG or PNG) and passed by id;
 the old one is only a temporary address, so download it first if it may be needed again.
