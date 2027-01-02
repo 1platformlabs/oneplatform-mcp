@@ -183,15 +183,16 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
     expect(API_TOOLS.filter((t) => !t.readOnly).map((t) => t.name).sort()).toEqual([
       // registerEmbedDomain y removeEmbedDomain (dominios-para-cobro-embebido) abren una solicitud al equipo; no cobran ni mueven dinero.
       // installCatalogTemplate y setAgentBudget (mcp-sitios-de-contenido) autorizan un tope de gasto, no cobran: su descripción lo dice.
-      'acceptSocialSpaceInvitation', 'archiveSubscriptionPlan', 'assignTask', 'bookAppointment', 'cancelAppointment', 'cancelMerchantSubscription', 'cancelPaymentLink',
-      'cancelSocialPost', 'cancelTerminalRequest', 'checkWebsiteBlogProvisioning', 'completeAppointment', 'createBookingLink', 'createContentTarget',
+      // createSocialMediaUpload (video por partes): `restrict` deja send_to=storage; los bytes nunca viajan en los argumentos.
+      'abortSocialMediaUpload', 'acceptSocialSpaceInvitation', 'archiveSubscriptionPlan', 'assignTask', 'bookAppointment', 'cancelAppointment', 'cancelMerchantSubscription', 'cancelPaymentLink',
+      'cancelSocialPost', 'cancelTerminalRequest', 'checkWebsiteBlogProvisioning', 'completeAppointment', 'completeSocialMediaUpload', 'createBookingLink', 'createContentTarget',
       // createMailThread y replyToMailThread (oneplatform-mcp#73) envían correo real: su descripción exige confirmarlo.
       // inviteSocialSpaceMember (#72) sólo invita editores; updateSocialAccountPageProfile (#75, #79) lee antes de escribir.
       'createCoupon', 'createCustomer', 'createMailThread', 'createMyIntakeLink', 'createPaymentLink', 'createProspectingGoalType', 'createProspectingProspect',
       // Objetivos con columnas propias (oneplatform-mcp#90): tipos, objetivo y fichas; ninguna envía mensajes ni cobra.
       'createProspectingRecord', 'createProspectingTrackedGoal', 'createSelfServiceBlog',
       // createStudioOrder (oneplatform-mcp#27, decisión del dueño): el pedido no cobra al crearse; se cobra al entregar.
-      'createSocialPost', 'createStudioOrder', 'createSubscriptionInvitation', 'createSubscriptionPlan', 'createSubtask', 'createTask', 'createTerminalRequest',
+      'createSocialMediaUpload', 'createSocialPost', 'createStudioOrder', 'createSubscriptionInvitation', 'createSubscriptionPlan', 'createSubtask', 'createTask', 'createTerminalRequest',
       'delegateWebsiteDomain', 'importProspectingProspects', 'importProspectingRecords', 'importWebsiteDirectoryListings', 'installCatalogTemplate', 'inviteSocialSpaceMember', 'moveProspectingRecord', 'publishSubscriptionPlan',
       'reassignAppointment',
       // registerDomain (decisión del dueño, 2026-12-27) cobra en el acto: exige expected_total y request_id.
