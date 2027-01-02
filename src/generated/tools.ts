@@ -8157,7 +8157,7 @@ export const API_TOOLS: ApiTool[] = [
       }
     },
     "spaceHeader": true,
-    "description": "Upload an image or a video for a post\n\n`multipart/form-data` with one `file` part. The type is decided from the file's BYTES, never from its name or declared type: JPEG, PNG, WEBP and GIF images; MP4 and QuickTime video. Anything else answers 422 `social_media_type`. When the workspace can publish on Instagram, which only takes JPEG, a WEBP or PNG image is stored as JPEG (longest side 2048 px, transparency over white) and a multi-picture JPEG (what many phones save) as its first picture alone, untouched: the answer's `content_type` and `bytes` are the stored file's. Size caps by family (413 `social_media_too_large`), and a storage \n\nUploads ONE image (JPEG, PNG or WebP) and answers its id: put it in media_ids of createSocialPost or updateSocialPost. Videos (reels, video stories) are uploaded in the dashboard.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "description": "Upload an image or a video for a post\n\n`multipart/form-data` with one `file` part. The type is decided from the file's BYTES, never from its name or declared type: JPEG, PNG, WEBP and GIF images; MP4 and QuickTime video. Anything else answers 422 `social_media_type`. When the workspace can publish on Instagram, which only takes JPEG, a WEBP or PNG image is stored as JPEG (longest side 2048 px, transparency over white) and a multi-picture JPEG (what many phones save) as its first picture alone, untouched: the answer's `content_type` and `bytes` are the stored file's. Size caps by family (413 `social_media_too_large`), and a storage \n\nUploads ONE image (JPEG, PNG or WebP) and answers its id: put it in media_ids of createSocialPost or updateSocialPost. For a video of any size use createSocialMediaUpload.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -8179,6 +8179,143 @@ export const API_TOOLS: ApiTool[] = [
       },
       "required": [
         "file"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "createSocialMediaUpload",
+    "method": "POST",
+    "path": "/api/v1/social/media/uploads",
+    "readOnly": false,
+    "toolset": "social",
+    "omit": [],
+    "redact": [],
+    "pathParams": [],
+    "queryParams": [],
+    "bodyParams": [
+      "filename",
+      "bytes",
+      "send_to"
+    ],
+    "pathPatterns": {},
+    "restrict": {
+      "send_to": [
+        "storage"
+      ]
+    },
+    "spaceHeader": true,
+    "description": "Uploads ONE video (MP4 or QuickTime, of any size up to the workspace's cap) without passing it through the conversation. `bytes` is the exact file size. The answer brings `part_urls`: with your own shell or HTTP client, cut the file into parts of `part_bytes` and send the raw bytes of each one with a plain HTTP PUT to its `url`, adding no headers of your own and no keys, e.g. `tail -c +OFFSET video.mp4 | head -c BYTES > part && curl -fsS -T part -H 'Expect:' \"$URL\"` with OFFSET = (part - 1) * part_bytes + 1. Then call completeSocialMediaUpload. The addresses last one hour and each one lets its holder write that part: do not show, store or share them. If you cannot run a command or send an HTTP request, say so and ask the person to upload the video in the dashboard.\n\nStart uploading a large video in parts\n\nFor a video over 100 MB (the limit of a single request) and up to the workspace's cap (413 `social_media_too_large`, `data.max_bytes`). Reserves the storage quota (429 `social_media_quota`) and answers how to cut the file: `parts` parts of `part_bytes`, the last one with the rest. Send each with `PUT /social/media/uploads/{upload_id}/parts/{part}` and finish with `POST /social/media/uploads/{upload_id}/complete`. Only videos. An upload nobody finishes is discarded after 24 hours; a person may keep 3 open, and starting another discards the oldest.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "filename": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The file's name, shown back later"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Exact size of the whole file"
+        },
+        "send_to": {
+          "type": "string",
+          "enum": [
+            "storage"
+          ],
+          "description": "Where the parts go: `api` = `PUT …/parts/{part}` with both tokens; `storage` = a plain `PUT` to each address of `part_urls`, without tokens"
+        },
+        "space_owner_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$",
+          "description": "Work in somebody else's social portfolio: the owner_user_id listSocialSpaces gives for an active membership. Leave it out for your own."
+        }
+      },
+      "required": [
+        "bytes",
+        "send_to"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "completeSocialMediaUpload",
+    "method": "POST",
+    "path": "/api/v1/social/media/uploads/{upload_id}/complete",
+    "readOnly": false,
+    "toolset": "social",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "upload_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "spaceHeader": true,
+    "description": "Finish a video uploaded in parts\n\nJoins the parts, checks from its BYTES that it is an MP4 or QuickTime video (422 `social_media_type`, and the upload is discarded) and answers the same as `POST /social/media`; the media's `id` is the `upload_id`. Repeating it answers the same media. After a 503 the upload is still there: ask again.\n\nCall it once every part was sent. It answers the video's id: put it in media_ids of createSocialPost or updateSocialPost. A 409 with data.missing lists the parts that did not arrive whole: send those again to the same address and repeat. Repeating it after success answers the same video.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "upload_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "`upload_id` of `POST /social/media/uploads`"
+        },
+        "space_owner_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$",
+          "description": "Work in somebody else's social portfolio: the owner_user_id listSocialSpaces gives for an active membership. Leave it out for your own."
+        }
+      },
+      "required": [
+        "upload_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "abortSocialMediaUpload",
+    "method": "DELETE",
+    "path": "/api/v1/social/media/uploads/{upload_id}",
+    "readOnly": false,
+    "toolset": "social",
+    "omit": [],
+    "redact": [],
+    "pathParams": [
+      "upload_id"
+    ],
+    "queryParams": [],
+    "bodyParams": [],
+    "pathPatterns": {},
+    "spaceHeader": true,
+    "description": "Cancel a video being uploaded in parts\n\nDiscards the parts and gives the storage quota back. An upload that is not there any more answers the same (`aborted: true`); one that is being finished answers 409 `social_upload_state`. It never deletes a media already delivered.\n\nOnly for an upload that will not be finished; it never deletes a video already completed.\n\nA 403 with module_disabled means the module is turned off in the workspace, not an MCP server failure.\n\nWrites to the account: confirm with the person before running it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "upload_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "`upload_id` of `POST /social/media/uploads`"
+        },
+        "space_owner_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$",
+          "description": "Work in somebody else's social portfolio: the owner_user_id listSocialSpaces gives for an active membership. Leave it out for your own."
+        }
+      },
+      "required": [
+        "upload_id"
       ],
       "additionalProperties": false
     }

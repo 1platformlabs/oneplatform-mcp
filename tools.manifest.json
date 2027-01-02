@@ -863,7 +863,30 @@
           "maxTotalBytes": 10485760
         }
       },
-      "note": "Uploads ONE image (JPEG, PNG or WebP) and answers its id: put it in media_ids of createSocialPost or updateSocialPost. Videos (reels, video stories) are uploaded in the dashboard."
+      "note": "Uploads ONE image (JPEG, PNG or WebP) and answers its id: put it in media_ids of createSocialPost or updateSocialPost. For a video of any size use createSocialMediaUpload."
+    },
+    {
+      "operationId": "createSocialMediaUpload",
+      "readOnly": false,
+      "toolset": "social",
+      "restrict": {
+        "send_to": [
+          "storage"
+        ]
+      },
+      "note": "Uploads ONE video (MP4 or QuickTime, of any size up to the workspace's cap) without passing it through the conversation. `bytes` is the exact file size. The answer brings `part_urls`: with your own shell or HTTP client, cut the file into parts of `part_bytes` and send the raw bytes of each one with a plain HTTP PUT to its `url`, adding no headers of your own and no keys, e.g. `tail -c +OFFSET video.mp4 | head -c BYTES > part && curl -fsS -T part -H 'Expect:' \"$URL\"` with OFFSET = (part - 1) * part_bytes + 1. Then call completeSocialMediaUpload. The addresses last one hour and each one lets its holder write that part: do not show, store or share them. If you cannot run a command or send an HTTP request, say so and ask the person to upload the video in the dashboard."
+    },
+    {
+      "operationId": "completeSocialMediaUpload",
+      "readOnly": false,
+      "toolset": "social",
+      "note": "Call it once every part was sent. It answers the video's id: put it in media_ids of createSocialPost or updateSocialPost. A 409 with data.missing lists the parts that did not arrive whole: send those again to the same address and repeat. Repeating it after success answers the same video."
+    },
+    {
+      "operationId": "abortSocialMediaUpload",
+      "readOnly": false,
+      "toolset": "social",
+      "note": "Only for an upload that will not be finished; it never deletes a video already completed."
     },
     {
       "operationId": "inviteSocialSpaceMember",
