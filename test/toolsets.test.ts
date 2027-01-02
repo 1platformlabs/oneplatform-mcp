@@ -5,7 +5,7 @@ import {buildTools, deniedBy, indexOperations, loadSpec, READ_ONLY_POSTS, TOOLSE
 import {API_TOOLS} from '../src/generated/tools.js';
 import {handleCall} from '../src/server.js';
 import {LEGACY_TOOLSET_ALIASES, parseToolsets, TOOLSETS} from '../src/toolsets.js';
-import {connect, fakeApi, KEYS} from './helpers.js';
+import {connect, fakeApi, KEYS, QA} from './helpers.js';
 
 const denylist = JSON.parse(readFileSync(new URL('../denylist.json', import.meta.url), 'utf8'));
 const specFile = new URL('../openapi/1platform-api.json', import.meta.url);
@@ -187,10 +187,12 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
       'cancelSocialPost', 'cancelTerminalRequest', 'checkWebsiteBlogProvisioning', 'completeAppointment', 'createBookingLink', 'createContentTarget',
       // createMailThread y replyToMailThread (oneplatform-mcp#73) envían correo real: su descripción exige confirmarlo.
       // inviteSocialSpaceMember (#72) sólo invita editores; updateSocialAccountPageProfile (#75, #79) lee antes de escribir.
-      'createCoupon', 'createCustomer', 'createMailThread', 'createMyIntakeLink', 'createPaymentLink', 'createProspectingProspect', 'createSelfServiceBlog',
+      'createCoupon', 'createCustomer', 'createMailThread', 'createMyIntakeLink', 'createPaymentLink', 'createProspectingGoalType', 'createProspectingProspect',
+      // Objetivos con columnas propias (oneplatform-mcp#90): tipos, objetivo y fichas; ninguna envía mensajes ni cobra.
+      'createProspectingRecord', 'createProspectingTrackedGoal', 'createSelfServiceBlog',
       // createStudioOrder (oneplatform-mcp#27, decisión del dueño): el pedido no cobra al crearse; se cobra al entregar.
       'createSocialPost', 'createStudioOrder', 'createSubscriptionInvitation', 'createSubscriptionPlan', 'createSubtask', 'createTask', 'createTerminalRequest',
-      'delegateWebsiteDomain', 'importProspectingProspects', 'importWebsiteDirectoryListings', 'installCatalogTemplate', 'inviteSocialSpaceMember', 'publishSubscriptionPlan',
+      'delegateWebsiteDomain', 'importProspectingProspects', 'importProspectingRecords', 'importWebsiteDirectoryListings', 'installCatalogTemplate', 'inviteSocialSpaceMember', 'moveProspectingRecord', 'publishSubscriptionPlan',
       'reassignAppointment',
       // registerDomain (decisión del dueño, 2026-12-27) cobra en el acto: exige expected_total y request_id.
       'registerDomain', 'registerEmbedDomain', 'removeEmbedDomain', 'replyToMailThread', 'rescheduleAppointment', 'rescheduleSocialPost',
@@ -200,7 +202,7 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
       'runSocialReview', 'searchKnowledge',
       'setAgentBudget', 'setAgentWebsites', 'setSocialReviewAccount', 'setSocialReviewNetworkUse',
       // startTenantProvisioning sólo crea sitios de contenido propios, sobre un dominio ya comprado.
-      'startTenantProvisioning', 'stopAgentRun', 'submitSocialPost', 'updateAgent', 'updateBranch', 'updateCoupon', 'updateCustomer',
+      'startTenantProvisioning', 'stopAgentRun', 'submitSocialPost', 'updateAgent', 'updateBranch', 'updateCoupon', 'updateCustomer', 'updateProspectingGoalType', 'updateProspectingRecord',
       'updateSocialAccountPageProfile', 'updateSocialPost', 'updateSocialReviewSettings', 'updateSubscriptionPlan', 'updateSubtaskStatus', 'updateTask', 'updateTelemetryIssue', 'updateTerminalRequest',
       'updateWebsiteDirectoryStructure', 'uploadSocialMedia',
     ]);
@@ -313,5 +315,38 @@ describe('denylist por método (retiros y dominios: se leen, no se escriben)', (
   });
   it('el secreto de medición de la analítica se quita de la respuesta', () => {
     expect(API_TOOLS.find((t) => t.name === 'getAnalyticsStatus')!.redact).toEqual(['mp_secret_id', 'mp_secret_masked']);
+  });
+});
+
+describe('oneplatform-mcp#90 goals with their own columns', () => {
+  const tool = (name: string) => API_TOOLS.find((t) => t.name === name)!;
+  const cards = ['getProspectingTrackingBoard', 'listProspectingRecords', 'getProspectingRecord', 'createProspectingRecord', 'updateProspectingRecord', 'moveProspectingRecord'];
+
+  it('every tool that answers with a card removes its contact', () => {
+    for (const name of cards) expect(tool(name).redact, name).toContain('contact');
+  });
+
+  it('a card reaches the client without the contact, also inside the columns of the board', async () => {
+    const card = {id: 'r1', title: 'epubera', contact: 'Ana 5555 1234', notes: 'n'};
+    const api = fakeApi(() => ({status: 200, body: {success: true, data: {columns: [{items: [card]}], items: [card], record: card}, msg: 'ok'}}));
+    const {client} = await connect({fetch: api.fetch, credentials: KEYS});
+    const out = JSON.stringify(await client.callTool({name: 'getProspectingTrackingBoard', arguments: {goal_id: '6b31589f736df9139d9e3b64'}}));
+    expect(out).toContain('epubera');
+    expect(out).not.toContain('5555');
+  });
+
+  it('a move sends the column it was seen in, so a card somebody moved meanwhile is not overwritten', async () => {
+    expect(tool('moveProspectingRecord').inputSchema.required).toEqual(expect.arrayContaining(['from', 'to']));
+    expect(tool('updateProspectingRecord').inputSchema.required).toContain('rev');
+    const api = fakeApi();
+    const {client} = await connect({fetch: api.fetch, credentials: KEYS});
+    await client.callTool({name: 'moveProspectingRecord', arguments: {record_id: '6b3158f1736df9139d9e3b66', from: 'detected', to: 'published'}});
+    const sent = api.calls.at(-1)!;
+    expect(sent.url).toBe(`${QA}/prospecting/records/6b3158f1736df9139d9e3b66/move`);
+    expect(JSON.parse(sent.body!)).toEqual({from: 'detected', to: 'published'});
+  });
+
+  it('measurements stay out: they come from a measured source', () => {
+    expect(API_TOOLS.map((t) => t.name)).not.toContain('saveProspectingRecordMeasurements');
   });
 });

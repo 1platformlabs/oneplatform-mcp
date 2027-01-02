@@ -32,3 +32,8 @@ prueba que, sin `ONEPLATFORM_ENV`, todo pedido sale hacia QA (CA-3).
 
 El tope de canjes del API es de un minuto: entre dos corridas seguidas hay que esperar
 60 s, o el primer canje da 429.
+
+Objetivos con columnas propias (oneplatform-mcp#90): `seed_prospecting.py > fixture.json` y después
+`BENCH_API=http://127.0.0.1:<puerto> BENCH_UNDICI=<ruta> node e2e/probe-prospecting.mjs fixture.json`. Con Node 24,
+`BENCH_UNDICI` tiene que ser la versión 6: la 8 rechaza el pedido y todo responde 502. `MCP_CLI` elige otro `dist/cli.js`
+(el de `main` sirve de control).
